@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+    xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+    xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+    xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+    xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+    xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+    xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
+    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+    IgnorableNamespaces="uap uap3 com desktop4 desktop5 rescap">
+
+  <!-- Identity is signed into the MSIX. Publisher must match the cert's Subject. -->
+  <Identity
+      Name="Buzyacode.ClaudeProjectsMenu"
+      Publisher="CN=Buzyacode"
+      Version="1.5.0.0"
+      ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Claude Projects Menu</DisplayName>
+    <PublisherDisplayName>Buzyacode</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+
+  <Applications>
+    <!-- MSIX requires Executable=*.exe. We point at the Settings UI so the package
+         has a real launchable binary; the shell-extension DLL is loaded separately
+         by Windows Shell via the ComServer registration below. -->
+    <Application Id="App" Executable="claude-projects-menu-settings.exe" EntryPoint="Windows.FullTrustApplication">
+
+      <!-- Hidden from Start menu; we don't want Claude Projects Menu as a launchable "app". -->
+      <uap:VisualElements
+          AppListEntry="none"
+          DisplayName="Claude Projects Menu"
+          Description="Context-menu shell extension for Claude Code projects"
+          Square150x150Logo="Assets\Square150x150Logo.png"
+          Square44x44Logo="Assets\Square44x44Logo.png"
+          BackgroundColor="transparent" />
+
+      <Extensions>
+        <!-- In-process COM server: binds our CLSID to the DLL path inside the package. -->
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:SurrogateServer DisplayName="Claude Projects Menu">
+              <com:Class
+                  Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6C7D"
+                  Path="claude_projects_menu.dll"
+                  ThreadingModel="STA" />
+            </com:SurrogateServer>
+          </com:ComServer>
+        </com:Extension>
+
+        <!-- File Explorer context menu bindings.
+             desktop5 allows only: "*", ".ext", "Directory", "Directory\Background".
+             "Drive" and "DesktopBackground" need desktop10:ItemType (Windows 11 22H2+); not used yet.
+             Right-click on: folder icons (Directory) and inside folders (Directory\Background). -->
+        <desktop4:Extension Category="windows.fileExplorerContextMenus">
+          <desktop4:FileExplorerContextMenus>
+            <desktop5:ItemType Type="Directory">
+              <desktop5:Verb Id="ClaudeProjectsVerb" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6C7D" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type="Directory\Background">
+              <desktop5:Verb Id="ClaudeProjectsVerb" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6C7D" />
+            </desktop5:ItemType>
+          </desktop4:FileExplorerContextMenus>
+        </desktop4:Extension>
+      </Extensions>
+
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+
+</Package>

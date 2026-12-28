@@ -1,0 +1,21 @@
+[package]
+name        = "launcher"
+version.workspace     = true
+edition.workspace     = true
+authors.workspace     = true
+description = "Unpackaged helper spawned by the shell-extension DLL. Writes the WT fragment to the real %LOCALAPPDATA% (bypassing MSIX virtualization) and invokes wt.exe."
+license.workspace     = true
+
+[[bin]]
+name = "claude-projects-menu-launcher"
+path = "src/main.rs"
+
+[dependencies]
+# Pulls in wt_fragment, fnv_hash, and friends from the library crate so the
+# launcher and the DLL share one JSON writer and one GUID scheme.
+claude_projects_menu = { path = ".." }
+# Only this program goes online, so only it links the HTTP client of Windows.
+windows = { version = "0.101", features = ["Win32_Foundation", "Win32_Networking_WinHttp"] }
+
+[lints]
+workspace = true

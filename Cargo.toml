@@ -1,0 +1,89 @@
+# Workspace manifest for ClaudeProjectsMenu
+#
+# Four crates:
+#   1. claude_projects_menu  (cdylib) — the shell extension DLL loaded by explorer.exe
+#   2. settings-ui           (bin)    — the egui-based Settings window
+#   4. setup                (bin)    — the one-file installer given to users
+#   3. launcher              (bin)    — unpackaged child process that writes
+#      WT fragments to the REAL %LOCALAPPDATA% path and launches wt.exe.
+#      The DLL spawns it via CreateProcessW + PROC_THREAD_ATTRIBUTE_DESKTOP_APP_POLICY
+#      (BREAKAWAY_ENABLE_PROCESS_TREE) so it runs WITHOUT package identity and
+#      escapes MSIX's AppData write virtualization.
+
+[workspace]
+resolver = "2"
+members = [
+    "settings-ui",
+    "launcher",
+    "setup",
+]
+
+[workspace.package]
+version     = "1.5.0"
+edition     = "2021"
+authors     = ["Buzyacode"]
+description = "Windows 11 shell extension that shows Claude Code projects as colored Terminal tabs."
+license     = "MIT OR Apache-2.0"
+repository  = "https://github.com/aBuZyad/ClaudeProjectsMenu"
+
+[workspace.lints.rust]
+# unsafe is needed for COM FFI; unsafe_op_in_unsafe_fn keeps call-sites explicit.
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+dbg_macro        = "warn"
+print_stdout     = "warn"
+print_stderr     = "warn"
+todo             = "warn"
+unimplemented    = "warn"
+
+# -----------------------------------------------------------------------------
+# Root package: the shell extension DLL
+# -----------------------------------------------------------------------------
+
+[package]
+name        = "claude_projects_menu"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+description.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[lib]
+name       = "claude_projects_menu"
+# cdylib = produces a native Windows DLL with C ABI exports.
+# rlib   = allows unit tests to link the library normally.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Microsoft-official Windows bindings. Feature list is the minimal set we need
+# for COM + the Shell cascading-menu interfaces. Pinned for reproducibility.
+windows = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_Storage_Packaging_Appx",
+    "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-core = "0.101"
+
+# -----------------------------------------------------------------------------
+# Release profile: optimize for size + speed + fewest symbols.
+# Shell extensions live in explorer.exe, so every KB and every millisecond counts.
+# -----------------------------------------------------------------------------
+
+[profile.release]
+opt-level       = "z"       # aggressive size optimization
+lto             = "fat"     # whole-program link-time optimization
+codegen-units   = 1         # single unit = better inlining, smaller binary
+panic           = "abort"   # no unwinding tables
+strip           = "symbols" # remove debug symbols from the DLL
+overflow-checks = false

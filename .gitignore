@@ -1,0 +1,33 @@
+/target
+/settings-ui/target
+/bin/staging
+**/*.pdb
+**/*.rlib
+**/*.rmeta
+**/*.exp
+**/*.lib.exp
+
+# Cert artifacts (never commit)
+*.pfx
+*.cer
+# The public half of the release key: users trust it, so it belongs in the project.
+!/package/signing.cer
+*.priv
+
+# Editor
+.vscode/
+.idea/
+*.swp
+/.cert/
+
+# Build output, rollback archives, personal copies of user settings
+/bin/
+/dist/
+*.msix
+*.zip
+*.rar
+*.tgz
+*.bak-*
+
+# DevLog mirrors these files from its own database
+/.devlog/

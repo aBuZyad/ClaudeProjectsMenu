@@ -1,0 +1,20 @@
+[package]
+name        = "settings-ui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+description = "Settings GUI for ClaudeProjectsMenu (egui)."
+license.workspace = true
+
+[[bin]]
+name = "claude-projects-menu-settings"
+path = "src/main.rs"
+
+[dependencies]
+claude_projects_menu = { path = ".." }
+# eframe = the egui app framework. Default features include persistence + glow renderer.
+# We disable persistence (we manage our own config.json).
+eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "glow"] }
+
+[lints]
+workspace = true

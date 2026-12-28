@@ -1,0 +1,41 @@
+{
+    "version": "1.0.0",
+    "menuLabels": {
+        "projectsSubmenu": "Claude Projects",
+        "settingsItem":    "Settings"
+    },
+    "discovery": {
+        "strategies": [
+            {
+                "name":                   "claude",
+                "enabled":                true,
+                "claudeHome":             null,
+                "maxAmbiguousCandidates": 5
+            }
+        ]
+    },
+    "coloring": {
+        "palette": [
+            "#E74C3C", "#27AE60", "#00BFFF", "#7CFC00",
+            "#FF8C00", "#9B59B6", "#F1C40F", "#1ABC9C",
+            "#E67E22", "#3498DB", "#E91E63", "#795548",
+            "#00CED1", "#FF6347", "#4169E1", "#32CD32"
+        ],
+        "iconSize": 32
+    },
+    "menu": {
+        "recentCount": 5
+    },
+    "updates": {
+        "check": true
+    },
+    "projects": [],
+    "overrides": {},
+    "terminal": {
+        "openCommand":   "",
+        "forceWindowId": null
+    },
+    "gui": {
+        "theme": "dark"
+    }
+}
