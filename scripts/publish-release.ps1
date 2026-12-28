@@ -18,10 +18,12 @@ $PSNativeCommandUseErrorActionPreference = $false
 $owner = 'aBuZyad'
 $repo  = "$owner/ClaudeProjectsMenu"
 
+# Uses $args on purpose: with declared parameters PowerShell would take a tool's own
+# switches, such as "-a", for them.
 function Invoke-Tool {
-    param([Parameter(Mandatory)][string]$Exe, [Parameter(ValueFromRemainingArguments)][string[]]$Arguments)
-    $out = & $Exe @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "$Exe $($Arguments[0..1] -join ' ') failed (exit $LASTEXITCODE)." }
+    $exe, $rest = $args
+    $out = & $exe @rest
+    if ($LASTEXITCODE -ne 0) { throw "$exe $($rest[0..3] -join ' ') failed (exit $LASTEXITCODE)." }
     $out
 }
 
