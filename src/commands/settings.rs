@@ -10,7 +10,7 @@ use windows::Win32::UI::Shell::{
     ECF_DEFAULT, ECS_ENABLED,
 };
 
-use super::project::{alloc_cotaskmem_wstring, report};
+use super::tab::{alloc_cotaskmem_wstring, report};
 use crate::dll_exports::ModuleRef;
 use crate::logic::terminal;
 

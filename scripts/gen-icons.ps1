@@ -9,6 +9,8 @@
          - claude-main.ico        — the "Claude Projects" cascade header
          - settings.ico           — gear
          - update.ico             — "a newer version is available"
+         - tools.ico              — "Tools"
+         - projects.ico           — folder, for "Other projects"
       2. Palette colored circles (one per palette color, under `icons/.cache/`):
          - color_<HEX>_<size>.ico — filled circle with thin outline
 
@@ -165,6 +167,25 @@ function New-GearIco {
     $graphics.Dispose(); $bitmap.Dispose()
 }
 
+function New-FolderIco {
+    param([string]$OutPath, [int]$Size, [string]$HexColor = '#E0A83B')
+    $bitmap   = New-Object System.Drawing.Bitmap($Size, $Size)
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $graphics.Clear([System.Drawing.Color]::Transparent)
+    $brush = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml($HexColor))
+
+    # The tab, then the body below it.
+    $u = $Size / 16.0
+    $graphics.FillRectangle($brush, [float](1.5 * $u), [float](2.5 * $u), [float](6 * $u), [float](3 * $u))
+    $graphics.FillRectangle($brush, [float](1.5 * $u), [float](4.5 * $u), [float](13 * $u), [float](9 * $u))
+
+    $ms = New-Object System.IO.MemoryStream
+    $bitmap.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+    Write-IcoWithPng -PngBytes $ms.ToArray() -Size $Size -OutPath $OutPath
+    $ms.Dispose(); $brush.Dispose(); $graphics.Dispose(); $bitmap.Dispose()
+}
+
 # --- Read palette from config.json ------------------------------------------
 
 $configPath = Join-Path $Root 'config.json'
@@ -182,6 +203,8 @@ if (Test-Path $configPath) {
 $mainIco     = Join-Path $iconsDir 'claude-main.ico'
 $settingsIco = Join-Path $iconsDir 'settings.ico'
 $updateIco   = Join-Path $iconsDir 'update.ico'
+$toolsIco    = Join-Path $iconsDir 'tools.ico'
+$projectsIco = Join-Path $iconsDir 'projects.ico'
 
 if (-not (Test-Path $mainIco)) {
     New-LetterIco -Letter 'C' -BgHex '#D97757' -OutPath $mainIco -Size $IconSize
@@ -191,6 +214,12 @@ if (-not (Test-Path $settingsIco)) {
 }
 if (-not (Test-Path $updateIco)) {
     New-LetterIco -Letter ([string][char]0x2191) -BgHex '#2563EB' -OutPath $updateIco -Size $IconSize
+}
+if (-not (Test-Path $toolsIco)) {
+    New-LetterIco -Letter '>' -BgHex '#475569' -OutPath $toolsIco -Size $IconSize
+}
+if (-not (Test-Path $projectsIco)) {
+    New-FolderIco -OutPath $projectsIco -Size $IconSize
 }
 
 # --- Generate palette circles ----------------------------------------------

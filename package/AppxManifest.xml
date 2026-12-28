@@ -40,21 +40,30 @@
       <!-- Hidden from Start menu; we don't want Claude Projects Menu as a launchable "app". -->
       <uap:VisualElements
           AppListEntry="none"
-          DisplayName="Claude Projects Menu"
+          DisplayName="Claude Projects"
           Description="Context-menu shell extension for Claude Code projects"
           Square150x150Logo="Assets\Square150x150Logo.png"
           Square44x44Logo="Assets\Square44x44Logo.png"
           BackgroundColor="transparent" />
 
       <Extensions>
-        <!-- In-process COM server: binds our CLSID to the DLL path inside the package. -->
+        <!-- One class per line of the menu (src/interop/mod.rs). Windows gathers them under the
+             DisplayName above, and their menus open there; menus inside our own would not. -->
         <com:Extension Category="windows.comServer">
           <com:ComServer>
             <com:SurrogateServer DisplayName="Claude Projects Menu">
-              <com:Class
-                  Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6C7D"
-                  Path="claude_projects_menu.dll"
-                  ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D00" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D01" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D02" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D03" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D04" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D05" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D06" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D07" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D08" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D09" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D0A" Path="claude_projects_menu.dll" ThreadingModel="STA" />
+              <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D0B" Path="claude_projects_menu.dll" ThreadingModel="STA" />
             </com:SurrogateServer>
           </com:ComServer>
         </com:Extension>
@@ -66,10 +75,32 @@
         <desktop4:Extension Category="windows.fileExplorerContextMenus">
           <desktop4:FileExplorerContextMenus>
             <desktop5:ItemType Type="Directory">
-              <desktop5:Verb Id="ClaudeProjectsVerb" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6C7D" />
+              <desktop5:Verb Id="Place00" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D00" />
+              <desktop5:Verb Id="Place01" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D01" />
+              <desktop5:Verb Id="Place02" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D02" />
+              <desktop5:Verb Id="Place03" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D03" />
+              <desktop5:Verb Id="Place04" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D04" />
+              <desktop5:Verb Id="Place05" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D05" />
+              <desktop5:Verb Id="Place06" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D06" />
+              <desktop5:Verb Id="Place07" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D07" />
+              <desktop5:Verb Id="Place08" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D08" />
+              <desktop5:Verb Id="Place09" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D09" />
+              <desktop5:Verb Id="Place10" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D0A" />
+              <desktop5:Verb Id="Place11" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D0B" />
             </desktop5:ItemType>
             <desktop5:ItemType Type="Directory\Background">
-              <desktop5:Verb Id="ClaudeProjectsVerb" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6C7D" />
+              <desktop5:Verb Id="Place00" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D00" />
+              <desktop5:Verb Id="Place01" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D01" />
+              <desktop5:Verb Id="Place02" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D02" />
+              <desktop5:Verb Id="Place03" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D03" />
+              <desktop5:Verb Id="Place04" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D04" />
+              <desktop5:Verb Id="Place05" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D05" />
+              <desktop5:Verb Id="Place06" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D06" />
+              <desktop5:Verb Id="Place07" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D07" />
+              <desktop5:Verb Id="Place08" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D08" />
+              <desktop5:Verb Id="Place09" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D09" />
+              <desktop5:Verb Id="Place10" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D0A" />
+              <desktop5:Verb Id="Place11" Clsid="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D0B" />
             </desktop5:ItemType>
           </desktop4:FileExplorerContextMenus>
         </desktop4:Extension>

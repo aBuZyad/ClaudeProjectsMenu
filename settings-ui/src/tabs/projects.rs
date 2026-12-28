@@ -113,7 +113,7 @@ fn edit(app: &mut SettingsApp, ui: &mut Ui, project: &Project) {
         }
     });
     command_rows(ui, &project.path.to_string_lossy(), &mut rule.command, true);
-    row(ui, "Keep at the top", "Always listed first in the menu, above the recent projects.", |ui| {
+    row(ui, "Keep at the top", "Always listed first in the menu, above the recent projects. The menu has room for 8 projects; the rest are under \u{201c}Other projects\u{201d}.", |ui| {
         switch(ui, &mut rule.pinned, "Keep at the top");
     });
     row(ui, "Hide from the menu", "The project stays in this list, so you can show it again. Its files are not touched.", |ui| {

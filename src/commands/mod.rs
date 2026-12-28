@@ -1,8 +1,9 @@
-//! Command tree: one `IExplorerCommand` implementation per menu item type.
+//! The menu: `layout` decides what stands where; the others are one `IExplorerCommand`
+//! implementation per kind of entry.
 
-pub mod project;
-pub mod settings;
-pub mod heading;
-pub mod update;
 pub mod enumerator;
-pub mod root;
+pub mod layout;
+pub mod menu;
+pub mod settings;
+pub mod tab;
+pub mod update;

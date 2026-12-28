@@ -8,25 +8,32 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::files;
+use super::{files, icon};
 use super::json::{self, quote as json_str, Value};
 
-pub const MAX_RECENT: u32 = 10;
+/// As many as the menu has places for in its first level (`commands::layout`).
+pub const MAX_RECENT: u32 = 8;
+pub const MAX_TOOLS: usize = 20;
+const TOOL_COLOR: &str = "#64748B";
 
 #[derive(Debug, Clone)]
 pub struct Config {
     pub version: String,
-    pub menu_labels: MenuLabels,
+    /// The menu entry that opens the Settings window.
+    pub settings_label: String,
     pub claude_home: Option<PathBuf>,
     pub max_ambiguous_candidates: u32,
     pub palette: Vec<String>,
     pub icon_size: u32,
     /// Command to run in every newly opened tab; empty = just open the terminal.
     pub open_command: String,
-    /// How many recently used projects are listed first.
+    /// How many recently used projects are listed directly in the menu.
     pub recent_count: u32,
     /// Ask GitHub once a day whether there is a newer version.
     pub check_for_updates: bool,
+    /// The user's own commands, in menu order. Some may still lack a name or a command.
+    pub tools: Vec<Tool>,
+    pub show_tools: bool,
     /// The user's choices for single projects, by folder.
     pub projects: Vec<ProjectRule>,
     /// Colors by folder name, from versions before 1.3. Read and kept, not extended.
@@ -68,10 +75,18 @@ pub fn same_path(a: &Path, b: &Path) -> bool {
     norm(a) == norm(b)
 }
 
-#[derive(Debug, Clone)]
-pub struct MenuLabels {
-    pub projects_submenu: String,
-    pub settings_item: String,
+/// A command that belongs to no project, listed under "Tools".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tool {
+    pub name: String,
+    pub command: String,
+    pub color: String,
+}
+
+impl Tool {
+    pub fn is_usable(&self) -> bool {
+        !self.name.trim().is_empty() && !self.command.trim().is_empty()
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -86,10 +101,7 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             version: "unknown".to_string(),
-            menu_labels: MenuLabels {
-                projects_submenu: "Claude Projects".to_string(),
-                settings_item:    "Settings".to_string(),
-            },
+            settings_label: "Settings".to_string(),
             claude_home: None,
             max_ambiguous_candidates: 5,
             palette: default_palette(),
@@ -97,6 +109,8 @@ impl Default for Config {
             open_command: String::new(),
             recent_count: 5,
             check_for_updates: true,
+            tools: Vec::new(),
+            show_tools: true,
             projects: Vec::new(),
             overrides: HashMap::new(),
             force_window_id: None,
@@ -108,6 +122,11 @@ impl Default for Config {
 }
 
 impl Config {
+    /// The tools that are in the menu.
+    pub fn menu_tools(&self) -> impl Iterator<Item = &Tool> {
+        self.tools.iter().filter(|t| self.show_tools && t.is_usable())
+    }
+
     pub fn rule(&self, path: &Path) -> Option<&ProjectRule> {
         self.projects.iter().find(|r| same_path(&r.path, path))
     }
@@ -211,8 +230,7 @@ pub fn serialize(cfg: &Config) -> String {
     s.push_str("{\n");
     s.push_str(&format!("    \"version\": {},\n",        json_str(&cfg.version)));
     s.push_str("    \"menuLabels\": {\n");
-    s.push_str(&format!("        \"projectsSubmenu\": {},\n", json_str(&cfg.menu_labels.projects_submenu)));
-    s.push_str(&format!("        \"settingsItem\":    {}\n",  json_str(&cfg.menu_labels.settings_item)));
+    s.push_str(&format!("        \"settingsItem\": {}\n", json_str(&cfg.settings_label)));
     s.push_str("    },\n");
 
     s.push_str("    \"discovery\": {\n");
@@ -242,6 +260,16 @@ pub fn serialize(cfg: &Config) -> String {
 
     s.push_str("    \"menu\": {\n");
     s.push_str(&format!("        \"recentCount\": {}\n", cfg.recent_count));
+    s.push_str("    },\n");
+
+    let tools: Vec<String> = cfg.tools.iter().map(tool_json).collect();
+    s.push_str("    \"tools\": {\n");
+    s.push_str(&format!("        \"show\": {},\n", cfg.show_tools));
+    if tools.is_empty() {
+        s.push_str("        \"items\": []\n");
+    } else {
+        s.push_str(&format!("        \"items\": [\n            {}\n        ]\n", tools.join(",\n            ")));
+    }
     s.push_str("    },\n");
 
     s.push_str("    \"updates\": {\n");
@@ -293,6 +321,20 @@ pub fn serialize(cfg: &Config) -> String {
     s
 }
 
+fn tool_json(t: &Tool) -> String {
+    format!("{{ \"name\": {}, \"command\": {}, \"color\": {} }}", json_str(&t.name), json_str(&t.command), json_str(&t.color))
+}
+
+fn tool_from(v: &Value) -> Option<Tool> {
+    let text = |key: &str| v.get(key).and_then(Value::as_str).map(String::from);
+    Some(Tool {
+        name: text("name")?,
+        command: text("command")?,
+        // Windows Terminal complains about a profile with a damaged color.
+        color: text("color").filter(|c| icon::parse_hex(c).is_some()).unwrap_or_else(|| TOOL_COLOR.into()),
+    })
+}
+
 fn rule_json(r: &ProjectRule) -> String {
     let mut fields = vec![format!("\"path\": {}", json_str(&r.path.to_string_lossy()))];
     for (key, value) in [("name", &r.name), ("color", &r.color), ("command", &r.command)] {
@@ -322,9 +364,8 @@ fn apply_json(v: &Value, cfg: &mut Config) {
     if let Some(s) = v.get("version").and_then(Value::as_str) {
         cfg.version = s.to_string();
     }
-    if let Some(ml) = v.get("menuLabels") {
-        if let Some(s) = ml.get("projectsSubmenu").and_then(Value::as_str) { cfg.menu_labels.projects_submenu = s.to_string(); }
-        if let Some(s) = ml.get("settingsItem").and_then(Value::as_str)    { cfg.menu_labels.settings_item    = s.to_string(); }
+    if let Some(s) = v.get("menuLabels").and_then(|l| l.get("settingsItem")).and_then(Value::as_str) {
+        cfg.settings_label = s.to_string();
     }
 
     // discovery.strategies[] — find the "claude" strategy
@@ -355,6 +396,12 @@ fn apply_json(v: &Value, cfg: &mut Config) {
 
     if let Some(n) = v.get("menu").and_then(|m| m.get("recentCount")).and_then(Value::as_i64) {
         cfg.recent_count = n.clamp(0, MAX_RECENT as i64) as u32;
+    }
+    if let Some(tools) = v.get("tools") {
+        if let Some(on) = tools.get("show").and_then(Value::as_bool) { cfg.show_tools = on; }
+        if let Some(items) = tools.get("items").and_then(Value::as_array) {
+            cfg.tools = items.iter().filter_map(tool_from).take(MAX_TOOLS).collect();
+        }
     }
     if let Some(on) = v.get("updates").and_then(|u| u.get("check")).and_then(Value::as_bool) {
         cfg.check_for_updates = on;
@@ -433,7 +480,7 @@ mod tests {
             "version": "1.0.0",
             "menuLabels": {
                 "openHere": "Open here",
-                "projectsSubmenu": "My Projects"
+                "settingsItem": "Options"
             },
             "discovery": {
                 "strategies": [
@@ -457,7 +504,7 @@ mod tests {
         apply_json(&v, &mut cfg);
 
         assert_eq!(cfg.version, "1.0.0");
-        assert_eq!(cfg.menu_labels.projects_submenu, "My Projects");
+        assert_eq!(cfg.settings_label, "Options");
         assert_eq!(cfg.claude_home, Some(PathBuf::from(r"G:\Claude\.claude")));
         assert_eq!(cfg.max_ambiguous_candidates, 3);
         assert_eq!(cfg.palette, vec!["#111111".to_string(), "#222222".to_string()]);
@@ -490,12 +537,25 @@ mod tests {
     }
 
     #[test]
+    fn damaged_tools_are_repaired_or_left_out() {
+        let v = json::parse(r##"{"tools":{"items":[{"name":"a","command":"b","color":"red"},{"name":"no command"},5]}}"##).unwrap();
+        let mut cfg = Config::default();
+        apply_json(&v, &mut cfg);
+        assert_eq!(cfg.tools, [Tool { name: "a".into(), command: "b".into(), color: TOOL_COLOR.into() }]);
+    }
+
+    #[test]
     fn saved_settings_load_back_unchanged() {
         let t = TestDir::new("config_round_trip");
         let mut cfg = Config { data_dir: Some(t.path().into()), ..Config::default() };
         cfg.open_command = r#"claude --model "opus" 'x'"#.into();
         cfg.recent_count = 3;
         cfg.check_for_updates = false;
+        cfg.show_tools = false;
+        cfg.tools = vec![
+            Tool { name: "عنواني".into(), command: r#"echo "a\b""#.into(), color: "#445566".into() },
+            Tool { name: String::new(), command: String::new(), color: "#112233".into() },
+        ];
         cfg.overrides.insert("old".into(), OverrideSpec { color: Some("#010203".into()) });
         *cfg.rule_mut(Path::new(r"C:\work\مشروع")) = ProjectRule {
             path: r"C:\work\مشروع".into(),
@@ -509,7 +569,8 @@ mod tests {
 
         let back = load_from(Some(t.path()), None).unwrap();
         assert_eq!(back.projects, cfg.projects[..1]);
-        assert!(!back.check_for_updates);
+        assert!(!back.check_for_updates && !back.show_tools);
+        assert_eq!(back.tools, cfg.tools);
         assert_eq!(serialize(&back), serialize(&cfg));
     }
 

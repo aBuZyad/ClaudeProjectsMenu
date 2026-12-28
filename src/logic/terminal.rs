@@ -27,7 +27,7 @@
 //! folder, just without the stable title/color. This is strictly worse than
 //! success, but it's better than no tab at all.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::logic::dll_path::dll_folder;
 
@@ -36,33 +36,39 @@ const INCOMPLETE: &str =
     "A part of Claude Projects is missing or was blocked.\n\nInstall Claude Projects again to fix this.";
 
 /// What to open. See `launcher/src/main.rs` for the matching command line.
-pub struct Tab<'a> {
-    pub name: &'a str,
-    pub path: &'a Path,
-    pub color: &'a str,
-    pub command: &'a str,
+#[derive(Debug, Clone)]
+pub struct Tab {
+    pub name: String,
+    /// The project's folder; `None` = a tool.
+    pub folder: Option<PathBuf>,
+    pub color: String,
+    pub command: String,
     /// Empty or `None` = let Windows Terminal decide.
-    pub window_id: Option<&'a str>,
+    pub window_id: Option<String>,
     /// Where the launcher records errors.
-    pub data_dir: Option<&'a Path>,
+    pub data_dir: Option<PathBuf>,
 }
 
-/// Opens a new tab for the given project. Non-blocking: spawn returns
+/// Opens a new tab for a project or a tool. Non-blocking: spawn returns
 /// immediately; the launcher does fragment write + wt.exe invoke, and tells the
 /// user if one of them fails. `Err` is a message for the user.
 pub fn open_tab(tab: &Tab) -> Result<(), String> {
-    let mut args: Vec<String> = [
-        "--mode", "project", "--name", tab.name, "--path", &tab.path.to_string_lossy(), "--color", tab.color,
-    ].map(String::from).into();
-    let data_dir = tab.data_dir.map(Path::to_string_lossy);
+    spawn_launcher(&tab_args(tab))
+}
+
+fn tab_args(tab: &Tab) -> Vec<String> {
+    let mode = if tab.folder.is_some() { "project" } else { "tool" };
+    let mut args: Vec<String> = ["--mode", mode, "--name", &tab.name, "--color", &tab.color].map(String::from).into();
+    let text = |p: &Option<PathBuf>| p.as_ref().map(|p| p.to_string_lossy().into_owned());
     for (flag, value) in [
-        ("--command", Some(tab.command)), ("--window", tab.window_id), ("--data", data_dir.as_deref()),
+        ("--path", text(&tab.folder)), ("--command", Some(tab.command.clone())),
+        ("--window", tab.window_id.clone()), ("--data", text(&tab.data_dir)),
     ] {
         if let Some(v) = value.filter(|v| !v.trim().is_empty()) {
-            args.extend([flag.to_string(), v.to_string()]);
+            args.extend([flag.to_string(), v]);
         }
     }
-    spawn_launcher(&args)
+    args
 }
 
 /// Deletes the tab profiles of projects whose folder is gone, and waits for it.
@@ -149,7 +155,7 @@ fn spawn_launcher(args: &[String]) -> Result<(), String> {
     // fragment write gets virtualized; tab opens but without title/color.
     let mut cmd = std::process::Command::new(&exe);
     cmd.args(args);
-    spawn_detached(cmd).map(drop).map_err(|e| format!("The project could not be opened.\n\n{e}"))
+    spawn_detached(cmd).map(drop).map_err(|e| format!("The tab could not be opened.\n\n{e}"))
 }
 
 fn locate_launcher() -> Option<std::path::PathBuf> {
@@ -370,6 +376,18 @@ mod tests {
     fn breakaway_spawn_works() {
         let cmd = std::env::var_os("ComSpec").unwrap();
         spawn_breakaway(Path::new(&cmd), &["/c".into(), "exit".into()]).unwrap();
+    }
+
+    #[test]
+    fn a_tool_has_no_folder_and_empty_values_are_left_out() {
+        let mut tab = Tab {
+            name: "n".into(), folder: None, color: "#1".into(), command: "ping 1.1.1.1".into(),
+            window_id: Some(" ".into()), data_dir: None,
+        };
+        assert_eq!(tab_args(&tab), ["--mode", "tool", "--name", "n", "--color", "#1", "--command", "ping 1.1.1.1"]);
+        tab.folder = Some(r"C:\a".into());
+        tab.command.clear();
+        assert_eq!(tab_args(&tab), ["--mode", "project", "--name", "n", "--color", "#1", "--path", r"C:\a"]);
     }
 
     #[test]

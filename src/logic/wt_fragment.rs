@@ -1,4 +1,4 @@
-//! Windows Terminal Fragment Extensions — one JSON file per project, each
+//! Windows Terminal Fragment Extensions — one JSON file per project or tool, each
 //! advertising a hidden profile with a fixed `tabTitle` and
 //! `suppressApplicationTitle: true`.
 //!
@@ -111,6 +111,12 @@ pub fn guid_for_path(path: &Path) -> String {
     )
 }
 
+/// A tool belongs to no folder. No absolute path looks like this, so it cannot get the
+/// GUID of a project.
+fn guid_for_tool(name: &str) -> String {
+    guid_for_path(Path::new(&format!("tool:{name}")))
+}
+
 fn fnv1a64(data: &[u8], seed: u64) -> u64 {
     const FNV_PRIME: u64 = 0x100_0000_01b3;
     let mut h = seed;
@@ -130,7 +136,16 @@ fn fragment_file_for(guid: &str) -> Option<PathBuf> {
 /// already contains the expected bytes, it's left untouched (no WT reload
 /// needed). Returns `(guid, changed)`.
 pub fn ensure(name: &str, path: &Path, color: &str, command: &str) -> io::Result<(String, bool)> {
-    let guid = guid_for_path(path);
+    write(guid_for_path(path), name, path, color, command)
+}
+
+/// Same for a tool. Its tab starts in the user's own folder.
+pub fn ensure_tool(name: &str, color: &str, command: &str) -> io::Result<(String, bool)> {
+    let home = std::env::var_os("USERPROFILE").map(PathBuf::from).filter(|p| p.is_dir()).ok_or(io::ErrorKind::NotFound)?;
+    write(guid_for_tool(name), name, &home, color, command)
+}
+
+fn write(guid: String, name: &str, path: &Path, color: &str, command: &str) -> io::Result<(String, bool)> {
     let file = fragment_file_for(&guid).ok_or(io::ErrorKind::NotFound)?;
     let expected = build_fragment_json(&guid, name, path, color, &commandline(detect_shell(), command));
     if fs::read_to_string(&file).is_ok_and(|existing| existing == expected) {
@@ -150,22 +165,43 @@ fn stale_in(dir: &Path) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(dir) else { return Vec::new() };
     entries.flatten()
         .map(|e| e.path())
-        .filter(|file| project_dir_of(file).is_some_and(|p| {
+        .filter(|file| {
+            let Some(Owner::Project(p)) = owner_of(file) else { return false };
             let drive_present = p.ancestors().last().is_some_and(Path::is_dir);
             // `try_exists`, so "access denied" is not mistaken for "gone".
             drive_present && matches!(p.try_exists(), Ok(false))
-        }))
+        })
         .collect()
 }
 
-/// The project folder a fragment opens, or `None` if we did not write the file:
-/// ours are named after the GUID of the folder they contain.
-fn project_dir_of(file: &Path) -> Option<PathBuf> {
+enum Owner { Project(PathBuf), Tool(String) }
+
+/// What a fragment is for, or `None` if we did not write the file: ours are named
+/// after the GUID of the folder or the tool they contain.
+fn owner_of(file: &Path) -> Option<Owner> {
     let root = json::parse(&fs::read_to_string(file).ok()?).ok()?;
     let profile = root.get("profiles")?.as_array()?.first()?;
-    let dir = PathBuf::from(profile.get("startingDirectory")?.as_str()?);
-    let ours = fragment_file_for(&guid_for_path(&dir))?;
-    (dir.is_absolute() && ours.file_name() == file.file_name()).then_some(dir)
+    let text = |key: &str| profile.get(key).and_then(json::Value::as_str);
+    let is_file_of = |guid: &str| fragment_file_for(guid).is_some_and(|f| f.file_name() == file.file_name());
+    let dir = PathBuf::from(text("startingDirectory")?);
+    if dir.is_absolute() && is_file_of(&guid_for_path(&dir)) { return Some(Owner::Project(dir)); }
+    text("name").filter(|n| is_file_of(&guid_for_tool(n))).map(|n| Owner::Tool(n.into()))
+}
+
+/// Deletes the fragments of tools that are not in `names`. Returns whether one was
+/// deleted, and whether all could be.
+pub fn prune_tools(names: &[&str]) -> (bool, bool) {
+    fragments_dir().map_or((false, true), |d| prune_tools_in(&d, names))
+}
+
+fn prune_tools_in(dir: &Path, names: &[&str]) -> (bool, bool) {
+    let Ok(entries) = fs::read_dir(dir) else { return (false, true) };
+    let results: Vec<bool> = entries.flatten()
+        .map(|e| e.path())
+        .filter(|f| matches!(owner_of(f), Some(Owner::Tool(n)) if !names.contains(&n.as_str())))
+        .map(|f| fs::remove_file(f).is_ok())
+        .collect();
+    (results.contains(&true), !results.contains(&false))
 }
 
 /// Deletes every stale fragment and makes WT reload if any was removed. Must run
@@ -192,7 +228,7 @@ fn remove_ours(dir: &Path) -> bool {
     let Ok(entries) = fs::read_dir(dir) else { return true };
     let results: Vec<bool> = entries.flatten()
         .map(|e| e.path())
-        .filter(|f| project_dir_of(f).is_some())
+        .filter(|f| owner_of(f).is_some())
         .map(|f| fs::remove_file(f).is_ok())
         .collect();
     let _ = fs::remove_dir(dir); // succeeds only if nothing is left
@@ -285,6 +321,24 @@ mod tests {
         fs::write(&other, "{}").unwrap();
         assert!(remove_ours(&frags));
         assert!(!ours.exists() && other.exists());
+    }
+
+    #[test]
+    fn tools_are_kept_apart_from_projects() {
+        let t = TestDir::new("tool_fragments");
+        let frags = t.mkdir("frags");
+        let write = |guid: String, name: &str| {
+            let f = frags.join(format!("{}.json", guid.trim_matches(['{', '}'])));
+            fs::write(&f, build_fragment_json(&guid, name, t.path(), "#FFFFFF", "sh")).unwrap();
+            f
+        };
+        let project = write(guid_for_path(t.path()), "My IP"); // same folder, same name
+        let (kept, old) = (write(guid_for_tool("My IP"), "My IP"), write(guid_for_tool("Old"), "Old"));
+        assert_eq!(prune_tools_in(&frags, &["My IP"]), (true, true));
+        assert!(project.exists() && kept.exists() && !old.exists());
+        assert!(stale_in(&frags).is_empty());
+        assert!(remove_ours(&frags));
+        assert!(!project.exists() && !kept.exists());
     }
 
     #[test]

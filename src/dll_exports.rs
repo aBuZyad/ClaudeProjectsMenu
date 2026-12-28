@@ -13,8 +13,8 @@ use windows::core::{Interface, GUID, HRESULT};
 use windows::Win32::Foundation::{CLASS_E_CLASSNOTAVAILABLE, E_INVALIDARG, S_FALSE, S_OK};
 use windows::Win32::System::Com::IClassFactory;
 
-use crate::class_factory::RootCommandFactory;
-use crate::interop::CLSID_ROOT_COMMAND;
+use crate::class_factory::PlaceFactory;
+use crate::interop::place_of;
 
 /// Live COM objects plus `LockServer` locks. The DLL may be unloaded only at zero.
 static MODULE_REFS: AtomicI32 = AtomicI32::new(0);
@@ -65,12 +65,10 @@ pub unsafe extern "system" fn DllGetClassObject(
     unsafe { *ppv = std::ptr::null_mut(); }
 
     let clsid = unsafe { *rclsid };
-    if clsid != CLSID_ROOT_COMMAND {
-        return CLASS_E_CLASSNOTAVAILABLE;
-    }
+    let Some(place) = place_of(&clsid) else { return CLASS_E_CLASSNOTAVAILABLE };
 
     // Build the factory and query for the requested interface.
-    let factory: IClassFactory = RootCommandFactory::new().into();
+    let factory: IClassFactory = PlaceFactory::new(place).into();
     match unsafe { factory.query(&*riid, ppv) } {
         S_OK => S_OK,
         hr => hr,
@@ -80,10 +78,13 @@ pub unsafe extern "system" fn DllGetClassObject(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::layout::{Entries, Item};
+    use crate::interop::{place_id, PLACES};
+    use crate::logic::terminal::Tab;
     use std::sync::{Mutex, MutexGuard};
     use windows::core::PWSTR;
     use windows::Win32::System::Com::CoTaskMemFree;
-    use windows::Win32::UI::Shell::{IEnumExplorerCommand, IExplorerCommand, ECS_DISABLED};
+    use windows::Win32::UI::Shell::{IEnumExplorerCommand, IExplorerCommand, ECF_HASSUBCOMMANDS, ECS_ENABLED, ECS_HIDDEN};
 
     fn title(cmd: &IExplorerCommand) -> String {
         unsafe {
@@ -120,14 +121,18 @@ mod tests {
         assert_eq!(DllCanUnloadNow(), S_OK, "nothing is alive yet");
         unsafe {
             let mut raw = std::ptr::null_mut();
-            DllGetClassObject(&CLSID_ROOT_COMMAND, &IClassFactory::IID, &mut raw).unwrap();
+            DllGetClassObject(&place_id(0), &IClassFactory::IID, &mut raw).unwrap();
             let factory = IClassFactory::from_raw(raw);
             assert_eq!(DllCanUnloadNow(), S_FALSE, "factory");
 
-            let root: IExplorerCommand = factory.CreateInstance(None).unwrap();
+            let command: IExplorerCommand = factory.CreateInstance(None).unwrap();
             drop(factory);
-            assert_eq!(DllCanUnloadNow(), S_FALSE, "root command");
+            assert_eq!(DllCanUnloadNow(), S_FALSE, "command of a place");
+            drop(command);
+            assert_eq!(DllCanUnloadNow(), S_OK, "the shared layout must not count");
 
+            let root = example_menu();
+            assert_eq!(DllCanUnloadNow(), S_FALSE, "menu");
             let menu = root.EnumSubCommands().unwrap();
             drop(root);
             assert_eq!(DllCanUnloadNow(), S_FALSE, "enumerator");
@@ -153,7 +158,7 @@ mod tests {
     fn failed_requests_do_not_keep_the_dll_loaded() {
         let _turn = com_test();
         let mut raw = std::ptr::null_mut();
-        let hr = unsafe { DllGetClassObject(&CLSID_ROOT_COMMAND, &IExplorerCommand::IID, &mut raw) };
+        let hr = unsafe { DllGetClassObject(&place_id(0), &IExplorerCommand::IID, &mut raw) };
         assert!(hr.is_err());
         assert_eq!(DllCanUnloadNow(), S_OK);
     }
@@ -163,45 +168,58 @@ mod tests {
         let _turn = com_test();
         unsafe {
             let mut raw = std::ptr::null_mut();
-            DllGetClassObject(&CLSID_ROOT_COMMAND, &IClassFactory::IID, &mut raw).unwrap();
+            DllGetClassObject(&place_id(0), &IClassFactory::IID, &mut raw).unwrap();
             let factory = IClassFactory::from_raw(raw);
             factory.LockServer(true).unwrap();
             drop(factory);
             assert_eq!(DllCanUnloadNow(), S_FALSE);
 
-            DllGetClassObject(&CLSID_ROOT_COMMAND, &IClassFactory::IID, &mut raw).unwrap();
+            DllGetClassObject(&place_id(0), &IClassFactory::IID, &mut raw).unwrap();
             IClassFactory::from_raw(raw).LockServer(false).unwrap();
         }
         assert_eq!(DllCanUnloadNow(), S_OK);
     }
 
-    /// Walks the whole menu through COM, the way Explorer does.
+    fn example_menu() -> IExplorerCommand {
+        let entry = |name: &str| Item::Tab {
+            tab: Tab {
+                name: name.into(), folder: None, color: "#112233".into(), command: "x".into(),
+                window_id: None, data_dir: None,
+            },
+            icon: None,
+        };
+        let entries = Entries::Ready(["a", "b", "c"].map(entry).into());
+        Item::Menu { title: "Tools", icon: None, entries }.to_command()
+    }
+
+    /// Asks for every place, the way Explorer does.
     #[test]
-    fn menu_can_be_enumerated_through_com() {
+    fn every_place_answers_and_settings_is_always_there() {
+        let _turn = com_test();
+        for place in 0..PLACES {
+            unsafe {
+                let mut raw = std::ptr::null_mut();
+                DllGetClassObject(&place_id(place), &IClassFactory::IID, &mut raw).unwrap();
+                let c: IExplorerCommand = IClassFactory::from_raw(raw).CreateInstance(None).unwrap();
+                let state = c.GetState(None, false).unwrap();
+                assert_eq!(state == ECS_HIDDEN.0 as u32, title(&c).is_empty(), "place {place}");
+                if place == 0 {
+                    assert_eq!(title(&c), "Settings");
+                    assert_eq!(state, ECS_ENABLED.0 as u32);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_menu_can_be_enumerated_through_com() {
         let _turn = com_test();
         unsafe {
-            let mut raw = std::ptr::null_mut();
-            DllGetClassObject(&CLSID_ROOT_COMMAND, &IClassFactory::IID, &mut raw).unwrap();
-            let factory = IClassFactory::from_raw(raw);
-            let root: IExplorerCommand = factory.CreateInstance(None).unwrap();
-            assert!(!title(&root).is_empty());
-
+            let root = example_menu();
+            assert_eq!(root.GetFlags().unwrap(), ECF_HASSUBCOMMANDS.0 as u32);
             let menu = root.EnumSubCommands().unwrap();
             let titles = drain(&menu, 1);
-            assert!(!titles.is_empty(), "Settings is always present");
-            assert!(titles.iter().all(|t| !t.is_empty()));
-
-            // Group titles cannot be clicked, and each has a project below it.
-            menu.Reset().unwrap();
-            let mut entry = [None];
-            let mut after_heading = false;
-            while menu.Next(&mut entry, None).is_ok() {
-                let Some(e) = entry[0].take() else { break };
-                let heading = e.GetState(None, false).unwrap() == ECS_DISABLED.0 as u32;
-                assert!(!(heading && after_heading), "two titles in a row");
-                after_heading = heading;
-            }
-            assert!(!after_heading, "a title with nothing below it");
+            assert_eq!(titles, ["a", "b", "c"]);
 
             menu.Reset().unwrap();
             assert_eq!(drain(&menu, 7), titles, "batch size must not matter");
@@ -212,22 +230,6 @@ mod tests {
             assert_eq!(drain(&menu, 3), titles[1..]);
             assert_eq!(drain(&copy, 3), titles[1..], "a clone keeps its own position");
         }
-    }
-
-    #[test]
-    fn a_newer_version_is_in_the_menu_unless_turned_off() {
-        use crate::commands::enumerator::SubmenuEnumerator;
-        use crate::logic::{config::Config, test_dir::TestDir, update};
-        let _turn = com_test();
-        let t = TestDir::new("menu_update");
-        update::record(t.path(), update::Version::parse("9999.0.0")).unwrap();
-        let mut cfg = Config {
-            data_dir: Some(t.path().into()), claude_home: Some(r"Z:\none".into()), ..Config::default()
-        };
-        let titles = |cfg: &Config| drain(&SubmenuEnumerator::new(cfg).into(), 4);
-        assert_eq!(titles(&cfg)[1], "Update available: 9999.0.0");
-        cfg.check_for_updates = false;
-        assert!(!titles(&cfg).iter().any(|t| t.starts_with("Update")));
     }
 
     #[test]

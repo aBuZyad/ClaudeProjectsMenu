@@ -2,7 +2,7 @@
 //!
 //! Compiles into `claude_projects_menu.dll`. Explorer.exe loads it, asks for
 //! `IExplorerCommand` implementations, and renders the "Claude Projects"
-//! cascade menu with all discovered Claude Code projects as colored WT tabs.
+//! menu with the user's tools and all discovered Claude Code projects as colored WT tabs.
 
 pub mod logic;
 pub mod interop;

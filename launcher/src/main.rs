@@ -28,8 +28,11 @@
 //!     [--window <id>]                    # pass "-w <id>" to wt.exe
 //!     [--data <dir>]                     # record errors here
 //!
+//! claude-projects-menu-launcher.exe --mode tool
+//!     --name <tab-title> --color <#RRGGBB> --command <text> [--window <id>] [--data <dir>]
+//!
 //! claude-projects-menu-launcher.exe --mode sync --data <dir>
-//!     # write the fragments of all projects from the settings in <dir>
+//!     # write the fragments of all projects and tools from the settings in <dir>
 //!
 //! claude-projects-menu-launcher.exe --mode prune
 //!     # delete fragments whose project folder is gone (Settings UI button)
@@ -65,18 +68,12 @@ fn main() -> ExitCode {
             let (Some(path), Some(name), Some(color)) =
                 (args.path("--path"), args.text("--name"), args.text("--color")) else { return ExitCode::from(2) };
             let command = args.text("--command").unwrap_or_default();
-            match open_project(&name, &path, &color, &command, args.text("--window").as_deref()) {
-                Ok(()) => {
-                    // The tab is open and nobody waits for this process any more.
-                    if let Some(dir) = &data { update_check::run_if_due(dir); }
-                    ExitCode::SUCCESS
-                }
-                Err(text) => {
-                    if let Some(dir) = &data { notice::log_error(dir, &text); }
-                    notice::show_error(&text);
-                    ExitCode::from(3)
-                }
-            }
+            finish(open_project(&name, &path, &color, &command, args.text("--window").as_deref()), data.as_deref())
+        }
+        Some("tool") => {
+            let (Some(name), Some(color), Some(command)) =
+                (args.text("--name"), args.text("--color"), args.text("--command")) else { return ExitCode::from(2) };
+            finish(open(&name, wt_fragment::ensure_tool(&name, &color, &command), args.text("--window").as_deref()), data.as_deref())
         }
         Some("sync") => match data {
             Some(dir) => done(sync(&dir)),
@@ -89,6 +86,22 @@ fn main() -> ExitCode {
         },
         Some("prune") => done(wt_fragment::prune_stale()),
         _ => ExitCode::from(2),
+    }
+}
+
+/// The end of opening a tab: an error is shown, success leaves time for the update check.
+fn finish(opened: Result<(), String>, data: Option<&Path>) -> ExitCode {
+    match opened {
+        Ok(()) => {
+            // The tab is open and nobody waits for this process any more.
+            if let Some(dir) = data { update_check::run_if_due(dir); }
+            ExitCode::SUCCESS
+        }
+        Err(text) => {
+            if let Some(dir) = data { notice::log_error(dir, &text); }
+            notice::show_error(&text);
+            ExitCode::from(3)
+        }
     }
 }
 
@@ -129,7 +142,12 @@ fn open_project(name: &str, path: &Path, color: &str, command: &str, window: Opt
     // 1. Write/update fragment at the REAL %LOCALAPPDATA% path. Because THIS
     //    process has no package identity (BREAKAWAY'd from the DLL's MSIX
     //    container), the write lands where WT can actually read it.
-    let (guid, changed) = wt_fragment::ensure(name, path, color, command)
+    open(name, wt_fragment::ensure(name, path, color, command), window)
+}
+
+/// Opens a tab with the fragment that was just written.
+fn open(name: &str, fragment: std::io::Result<(String, bool)>, window: Option<&str>) -> Result<(), String> {
+    let (guid, changed) = fragment
         .map_err(|e| format!("The tab settings of \u{201c}{name}\u{201d} could not be saved.\n\n{e}"))?;
 
     // 2. Poke settings.json so WT's mtime watcher fires and re-scans fragments.
@@ -152,7 +170,7 @@ fn open_project(name: &str, path: &Path, color: &str, command: &str, window: Opt
     })
 }
 
-/// Writes the fragment of every visible project, so that opening one later needs no
+/// Writes the fragment of every visible project and tool, so that opening one later needs no
 /// wait. Returns `false` if the settings or a file could not be used.
 fn sync(data_dir: &Path) -> bool {
     let cfg = match config::load_from(Some(data_dir), None) {
@@ -172,6 +190,20 @@ fn sync(data_dir: &Path) -> bool {
             }
         }
     }
+    let tools: Vec<_> = cfg.menu_tools().collect();
+    for t in &tools {
+        match wt_fragment::ensure_tool(t.name.trim(), &t.color, &t.command) {
+            Ok((_, changed)) => any_changed |= changed,
+            Err(e) => {
+                notice::log_error(data_dir, &format!("Tab settings of {} could not be saved: {e}", t.name));
+                all_ok = false;
+            }
+        }
+    }
+    let names: Vec<&str> = tools.iter().map(|t| t.name.trim()).collect();
+    let (removed, all_removed) = wt_fragment::prune_tools(&names);
+    any_changed |= removed;
+    all_ok &= all_removed;
     if any_changed { wt_fragment::touch_wt_settings(); }
     all_ok
 }

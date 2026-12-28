@@ -8,7 +8,7 @@ use windows::Win32::UI::Shell::{
     ECF_DEFAULT, ECS_ENABLED,
 };
 
-use super::project::alloc_cotaskmem_wstring;
+use super::tab::alloc_cotaskmem_wstring;
 use crate::dll_exports::ModuleRef;
 use crate::logic::{notice, update};
 

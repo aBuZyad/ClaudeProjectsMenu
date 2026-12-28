@@ -20,14 +20,11 @@ pub fn show(app: &mut SettingsApp, ui: &mut Ui) {
     });
 
     card(ui, "Menu", |ui| {
-        row(ui, "Recent projects at the top", "The projects you used last are listed first, above the others. Set 0 to turn this off.", |ui| {
+        row(ui, "Recent projects", "How many of the projects you used last are listed directly in the menu. The others are under \u{201c}Other projects\u{201d}. If you have 8 projects or fewer, all of them are listed directly.", |ui| {
             ui.add(egui::Slider::new(&mut app.cfg.recent_count, 0..=MAX_RECENT));
         });
-        row(ui, "Menu name", "The name you see when you right-click a folder.", |ui| {
-            text_field(ui, &mut app.cfg.menu_labels.projects_submenu, "Claude Projects");
-        });
         row(ui, "Settings name", "The name of the menu entry that opens this window.", |ui| {
-            text_field(ui, &mut app.cfg.menu_labels.settings_item, "Settings");
+            text_field(ui, &mut app.cfg.settings_label, "Settings");
         });
     });
 

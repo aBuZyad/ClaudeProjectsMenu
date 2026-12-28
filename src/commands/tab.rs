@@ -1,6 +1,4 @@
-//! `IExplorerCommand` for a single project entry in the submenu.
-
-use std::path::PathBuf;
+//! `IExplorerCommand` for a project or a tool: a click opens its terminal tab.
 
 use windows::core::{implement, InRef, Result, BOOL, PWSTR};
 use windows::Win32::Foundation::E_NOTIMPL;
@@ -11,24 +9,20 @@ use windows::Win32::UI::Shell::{
 };
 
 use crate::dll_exports::ModuleRef;
-use crate::logic::{notice, terminal};
+use crate::logic::terminal::{self, Tab};
+use crate::logic::notice;
 
 #[derive(Clone)]
 #[implement(IExplorerCommand)]
-pub struct ProjectCommand {
-    pub name:            String,
-    pub path:            PathBuf,
-    pub color:           String,
-    pub icon_path:       Option<String>,
-    pub command:         String,
-    pub force_window_id: Option<String>,
-    pub data_dir:        Option<PathBuf>,
-    pub module:          ModuleRef,
+pub struct TabCommand {
+    pub tab:       Tab,
+    pub icon_path: Option<String>,
+    pub module:    ModuleRef,
 }
 
-impl IExplorerCommand_Impl for ProjectCommand_Impl {
+impl IExplorerCommand_Impl for TabCommand_Impl {
     fn GetTitle(&self, _items: InRef<IShellItemArray>) -> Result<PWSTR> {
-        Ok(alloc_cotaskmem_wstring(&self.name))
+        Ok(alloc_cotaskmem_wstring(&self.tab.name))
     }
 
     fn GetIcon(&self, _items: InRef<IShellItemArray>) -> Result<PWSTR> {
@@ -39,7 +33,10 @@ impl IExplorerCommand_Impl for ProjectCommand_Impl {
     }
 
     fn GetToolTip(&self, _items: InRef<IShellItemArray>) -> Result<PWSTR> {
-        Ok(alloc_cotaskmem_wstring(&self.path.display().to_string()))
+        Ok(alloc_cotaskmem_wstring(&match &self.tab.folder {
+            Some(folder) => folder.display().to_string(),
+            None => self.tab.command.clone(),
+        }))
     }
 
     fn GetCanonicalName(&self) -> Result<windows_core::GUID> {
@@ -51,14 +48,7 @@ impl IExplorerCommand_Impl for ProjectCommand_Impl {
     }
 
     fn Invoke(&self, _items: InRef<IShellItemArray>, _pbc: InRef<IBindCtx>) -> Result<()> {
-        report(terminal::open_tab(&terminal::Tab {
-            name:      &self.name,
-            path:      &self.path,
-            color:     &self.color,
-            command:   &self.command,
-            window_id: self.force_window_id.as_deref(),
-            data_dir:  self.data_dir.as_deref(),
-        }));
+        report(terminal::open_tab(&self.tab));
         Ok(())
     }
 

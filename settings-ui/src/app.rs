@@ -12,14 +12,15 @@ use eframe::egui::{self, RichText};
 use crate::{tabs, theme, widgets};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tab { General, Projects, Colors, About }
+pub enum Tab { General, Projects, Tools, Colors, About }
 
 impl Tab {
-    pub const ALL: [Tab; 4] = [Tab::General, Tab::Projects, Tab::Colors, Tab::About];
+    pub const ALL: [Tab; 5] = [Tab::General, Tab::Projects, Tab::Tools, Tab::Colors, Tab::About];
     fn label(self) -> &'static str {
         match self {
             Tab::General  => "General",
             Tab::Projects => "Projects",
+            Tab::Tools    => "Tools",
             Tab::Colors   => "Colors",
             Tab::About    => "About",
         }
@@ -255,6 +256,7 @@ impl SettingsApp {
                     match self.current_tab {
                         Tab::General  => tabs::general::show(self, ui),
                         Tab::Projects => tabs::projects::show(self, ui),
+                        Tab::Tools    => tabs::tools::show(self, ui),
                         Tab::Colors   => tabs::colors::show(self, ui),
                         Tab::About    => tabs::about::show(self, ui),
                     }
@@ -304,6 +306,9 @@ mod tests {
         let mut cfg = Config { claude_home: Some(r"Z:\none".into()), ..Config::default() };
         cfg.rule_mut(&std::env::temp_dir()).added = true;
         cfg.open_command = "my command".into();
+        for name in ["My IP", ""] {
+            cfg.tools.push(config::Tool { name: name.into(), command: "ipconfig".into(), color: "#112233".into() });
+        }
         theme::apply(&ctx, cfg.theme);
         let mut app = SettingsApp::with_config(cfg, Some("warning".into()), false);
         for tab in Tab::ALL {
@@ -312,7 +317,7 @@ mod tests {
             assert!(!app.is_dirty(), "{tab:?}");
         }
         assert_eq!(app.projects().len(), 1);
-        app.cfg.recent_count = 9;
+        app.cfg.recent_count = 7;
         assert!(app.is_dirty());
     }
 

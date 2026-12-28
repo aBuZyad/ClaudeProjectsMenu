@@ -1,8 +1,7 @@
 {
     "version": "1.0.0",
     "menuLabels": {
-        "projectsSubmenu": "Claude Projects",
-        "settingsItem":    "Settings"
+        "settingsItem": "Settings"
     },
     "discovery": {
         "strategies": [
@@ -25,6 +24,10 @@
     },
     "menu": {
         "recentCount": 5
+    },
+    "tools": {
+        "show": true,
+        "items": []
     },
     "updates": {
         "check": true
