@@ -6,6 +6,21 @@ All notable changes to ClaudeProjectsMenu are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Tools**: your own commands in the menu, such as checking the connection. Each opens in its own
+  terminal tab that stays open. Add, order and hide them in Settings > Tools, or start from an example.
+
+### Changed
+
+- The menu is shorter. It lists up to 8 projects (kept at the top, then recent); the rest are under
+  **Other projects**. With 8 projects or fewer, all are listed directly.
+- The menu appears at once even if a project is on a drive that does not answer.
+
+### Removed
+
+- Settings > General > Menu name. Windows now shows the tool's own name, Claude Projects.
+
 ## [1.5.0] — 2026-12-28
 
 ### Added

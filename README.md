@@ -11,7 +11,9 @@ own color and title, already in the right folder.
 ## What it does
 
 - **Finds your projects by itself** from Claude Code's history. Folders can also be added by hand.
-- **Recent projects first.** Keep favorites at the top, or hide the ones you don't need.
+- **Recent projects first.** Keep favorites at the top, or hide the ones you don't need. The rest are
+  under **Other projects**.
+- **Tools:** your own commands, such as checking the connection, one click away.
 - **Runs a command on open**, such as `claude`: one for all projects, or a different one per project.
 - **A color and a title for each project** that stay the same every time.
 - **Says why** when a project cannot be opened, and keeps a list of errors.
@@ -46,6 +48,7 @@ Choose **Settings** in the menu. A **?** beside an option explains it.
 |---|---|
 | General | What happens when a project opens, how many recent projects are shown, the theme |
 | Projects | Name, color and command of one project; keep at the top; hide; add a folder |
+| Tools | Your own commands: name, command, color and order |
 | Colors | The color list and icon quality |
 | About | Version, updates, error list, settings folder |
 

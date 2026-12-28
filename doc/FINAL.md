@@ -445,7 +445,7 @@ with what was tried, what was learned, and why the fix works.
   Settings command.
 - **Correction 2026-12-28:** this never showed. Windows 11 (build 26300) draws no
   separator in a submenu: 0x20 and 0x40 are ignored, and an `ECF_ISSEPARATOR` entry is
-  shown as text or dropped. Groups now have a disabled entry as a title (`heading.rs`).
+  shown as text or dropped. Groups had a disabled entry as a title until the menu was split (obstacle Z).
 - **Why:** shell treats `ECF_*` flags from `IExplorerCommand::GetFlags`
   as the visual directive for that item.
 
@@ -548,6 +548,20 @@ they surfaced.
   Manager to restart Explorer: the taskbar and desktop closed, the old process hung, and
   they did not come back. Never restart Explorer from code.
 
+#### Z. A menu inside our menu opens empty
+
+- **Symptom:** an entry returned by our `EnumSubCommands` that itself has
+  `ECF_HASSUBCOMMANDS` shows an arrow, but its menu is empty. Tried on build 26300 (2026-12-28).
+- **Why:** Microsoft documents it: "Subcommands which themselves have subcommands are not
+  supported by Windows Explorer" (`IExplorerCommand::EnumSubCommands`).
+- **Also tried:** two `<Application>` elements in one package. Windows still gathers both under one
+  line, named after the first application.
+- **Fix:** no root command of our own. The manifest declares 12 commands, which Windows gathers
+  under the application's `DisplayName`; there each may have a menu. Unused ones return `ECS_HIDDEN`.
+- **Cost:** the menu's name is fixed in the manifest, and all 12 are created on every right-click,
+  about 3 ms each. So the first level has a fixed size.
+- **Risk:** this depth works but is not documented. Look at it after a big Windows update.
+
 ---
 
 ## 7. Measured NFRs
@@ -566,10 +580,8 @@ of 5 warm runs unless noted.
 | `cargo test --workspace` | all passing | **84/84** (2026-12-28) |
 
 Lifetime / memory: the DLL instantiates per-cascade command objects
-(`RootCommand`, `SubmenuEnumerator`, ~20 `ProjectCommand`s) backed by
-short, owned strings. Discovery results are cached in a process-local
-static with a 10s TTL. No global singletons, no background threads, no
-file handles held open past the Invoke call.
+(one per line of the menu, see obstacle Z) backed by short, owned strings. The layout is kept for
+2 s in a process-local static. No file handles are held open past the Invoke call.
 
 ---
 
@@ -587,8 +599,7 @@ Ordered by impact.
    Settings, General, "Remove old tab profiles". Runs `launcher --mode prune`.
 4. **First cascade after login shows Windows' "Loading…" placeholder
    briefly** — unavoidable Windows 11 COM activation cost for MSIX
-   shell extensions; our 10 s discovery cache mitigates subsequent
-   opens. Nothing we can do about the first.
+   shell extensions; nothing we can do about it.
 5. ~~**`iconSize` / palette edits don't auto-regenerate .ico files**~~ —
    done 2026-12-27: the menu draws a missing icon itself (`logic::icon`).
 6. ~~**Launcher EXE has no version resource**~~ — done 2026-12-27
@@ -611,8 +622,8 @@ Ordered by impact.
 - **IExplorerCommand** — Windows 11 shell verb interface for adding
   entries to File Explorer's context menu via COM. Superseded the old
   `IContextMenu`.
-- **CLSID** — COM class identifier; our DLL's is
-  `7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6C7D`.
+- **CLSID** — COM class identifier; our DLL has one per line of the menu,
+  `7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D00` to `…6D0B` (`src/interop/mod.rs`).
 - **Fragment Extension (WT)** — a JSON file dropped into
   `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\<source>\*.json`
   that advertises a profile (or profile update) to WT without

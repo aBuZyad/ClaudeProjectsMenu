@@ -30,12 +30,12 @@ ClaudeProjectsMenu/
 │   ├── lib.rs
 │   ├── class_factory.rs     # IClassFactory (COM boilerplate)
 │   ├── dll_exports.rs       # DllGetClassObject + DllCanUnloadNow
-│   ├── interop/             # CLSID advertised in AppxManifest
+│   ├── interop/             # CLSIDs advertised in AppxManifest, one per line of the menu
 │   ├── commands/            # IExplorerCommand tree
-│   │   ├── root.rs          #   Top cascade header
-│   │   ├── enumerator.rs    #   Yields Settings + every project
-│   │   ├── heading.rs       #   Gray group title
-│   │   ├── project.rs       #   One per discovered project
+│   │   ├── layout.rs        #   What stands in which line
+│   │   ├── menu.rs          #   "Tools", "Other projects"; and an unused line
+│   │   ├── enumerator.rs    #   The entries of such a menu
+│   │   ├── tab.rs           #   A project or a tool
 │   │   ├── update.rs        #   "Update available", opens the download page
 │   │   └── settings.rs      #   Opens the Settings EXE
 │   └── logic/               # Pure-Rust core (std-only where possible)
@@ -61,7 +61,7 @@ ClaudeProjectsMenu/
 ├── launcher/                # NEW in v1.1.0
 │   ├── Cargo.toml
 │   ├── build.rs             # Embeds icon + version info (SDK rc.exe)
-│   ├── src/main.rs          # --mode project|sync|prune|check-update; writes fragment + wt.exe
+│   ├── src/main.rs          # --mode project|tool|sync|prune|check-update; writes fragment + wt.exe
 │   └── src/update_check.rs  # Asks GitHub for the newest version; the only code that goes online
 │
 ├── setup/                   # One-file installer (task dialogs, PackageManager, certificate trust)
@@ -69,7 +69,7 @@ ClaudeProjectsMenu/
 │
 ├── settings-ui/             # egui Settings GUI
 │   ├── Cargo.toml
-│   └── src/                 # Pages: General, Projects, Colors, About
+│   └── src/                 # Pages: General, Projects, Tools, Colors, About
 │
 ├── package/
 │   ├── AppxManifest.xml     # MSIX manifest — COM server + Directory context menu
@@ -94,6 +94,7 @@ ClaudeProjectsMenu/
 │   ├── claude-main.ico
 │   ├── settings.ico
 │   ├── update.ico
+│   ├── tools.ico, projects.ico
 │   └── cache/               # One .ico per palette color × icon size
 │
 ├── config.json              # Default shipped config
@@ -123,7 +124,7 @@ apps.
          │                                                               │
          ▼                                                               │
   explorer.exe                                                           │
-     │  (activates our CLSID via MSIX <com:ComServer> registration)      │
+     │  (activates our CLSIDs via MSIX <com:ComServer> registration)      │
      ▼                                                                   │
   claude_projects_menu.dll                    ← runs WITH package ident. │
      │                                                                   │
@@ -250,10 +251,10 @@ Measured on the development machine (Windows 11 26200, Ryzen, NVMe) in April
 | DLL resident size in explorer.exe | < 1 MB | ~580 KB |
 | Rust tests (`cargo test --workspace`) | all passing | 84/84 (2026-12-28) |
 
-Memory / lifetime: the DLL instantiates per-cascade command objects
-(`RootCommand`, `SubmenuEnumerator`, ~20 `ProjectCommand`) backed by short,
-owned strings. The discovery cache lives for 10s after use. No global
-singletons or background threads.
+Memory / lifetime: on every right-click Windows creates one command object per line of the
+menu (12, unused ones hidden). The first builds the layout for all; it is kept for 2 s. The
+project search runs in a thread, and the menu waits at most 400 ms for it; after that all
+projects are under "Projects" and are looked up when it is opened.
 
 ---
 
