@@ -87,15 +87,15 @@ ClaudeProjectsMenu/
 │   ├── test.ps1             # Runs every test
 │   ├── user-config.ps1      # Saves/restores config.json around a reinstall
 │   ├── uninstall.ps1        # Remove-AppxPackage (+ optional cert/WT rollback)
-│   ├── gen-assets.ps1       # Generates the three Square*Logo.png files
-│   └── gen-icons.ps1        # Generates claude-main.ico + color_<HEX>_<N>.ico cache
+│   ├── gen-assets.ps1       # Generates the logos; build.ps1 indexes them with makepri
+│   └── gen-icons.ps1        # Generates the .ico files, each with every menu icon size
 │
 ├── icons/
 │   ├── claude-main.ico
 │   ├── settings.ico
 │   ├── update.ico
 │   ├── tools.ico, projects.ico
-│   └── cache/               # One .ico per palette color × icon size
+│   └── cache/               # One .ico per palette color
 │
 ├── config.json              # Default shipped config
 ├── tests/                   # live_discovery.rs, user-config.Tests.ps1, ci-install.ps1 (GitHub only)

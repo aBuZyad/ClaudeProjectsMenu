@@ -48,7 +48,7 @@ $installed = Get-Installed
 if ($installed.Version -ne "$version.0" -or $installed.Status -ne 'Ok') { throw "Not installed properly: $($installed | Out-String)" }
 Write-Host "ok   installed $($installed.PackageFullName)"
 
-foreach ($file in 'claude_projects_menu.dll', 'claude-projects-menu-settings.exe', 'icons\update.ico', 'icons\tools.ico', 'icons\projects.ico', 'config.json') {
+foreach ($file in 'claude_projects_menu.dll', 'claude-projects-menu-settings.exe', 'icons\update.ico', 'icons\tools.ico', 'icons\projects.ico', 'resources.pri', 'config.json') {
     if (-not (Test-Path -LiteralPath (Join-Path $installed.InstallLocation $file))) { throw "The package lacks $file." }
 }
 

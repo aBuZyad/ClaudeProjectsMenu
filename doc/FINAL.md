@@ -602,7 +602,9 @@ Ordered by impact.
    briefly** — unavoidable Windows 11 COM activation cost for MSIX
    shell extensions; nothing we can do about it.
 5. ~~**`iconSize` / palette edits don't auto-regenerate .ico files**~~ —
-   done 2026-12-27: the menu draws a missing icon itself (`logic::icon`).
+   done 2026-12-27: the menu draws a missing icon itself (`logic::icon`). `iconSize` is gone:
+   it held one image of 32 to 64 pixels, but a menu icon is 16 at 100% scaling and Windows
+   blurred it. Every file now holds all sizes; the logo has `targetsize` variants.
 6. ~~**Launcher EXE has no version resource**~~ — done 2026-12-27
    (`launcher/build.rs`).
 7. ~~**Non-ASCII UI glyphs render as boxes**~~ — done 2026-12-27: Settings

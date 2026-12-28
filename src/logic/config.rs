@@ -24,7 +24,6 @@ pub struct Config {
     pub claude_home: Option<PathBuf>,
     pub max_ambiguous_candidates: u32,
     pub palette: Vec<String>,
-    pub icon_size: u32,
     /// Command to run in every newly opened tab; empty = just open the terminal.
     pub open_command: String,
     /// How many recently used projects are listed directly in the menu.
@@ -105,7 +104,6 @@ impl Default for Config {
             claude_home: None,
             max_ambiguous_candidates: 5,
             palette: default_palette(),
-            icon_size: 32,
             open_command: String::new(),
             recent_count: 5,
             check_for_updates: true,
@@ -254,8 +252,7 @@ pub fn serialize(cfg: &Config) -> String {
         let sep = if i + 1 < cfg.palette.len() { "," } else { "" };
         s.push_str(&format!("            {}{}\n", json_str(c), sep));
     }
-    s.push_str("        ],\n");
-    s.push_str(&format!("        \"iconSize\": {}\n", cfg.icon_size));
+    s.push_str("        ]\n");
     s.push_str("    },\n");
 
     s.push_str("    \"menu\": {\n");
@@ -389,9 +386,6 @@ fn apply_json(v: &Value, cfg: &mut Config) {
                 .collect();
             if !pal.is_empty() { cfg.palette = pal; }
         }
-        if let Some(n) = coloring.get("iconSize").and_then(Value::as_i64) {
-            cfg.icon_size = n.max(8).min(256) as u32;
-        }
     }
 
     if let Some(n) = v.get("menu").and_then(|m| m.get("recentCount")).and_then(Value::as_i64) {
@@ -469,7 +463,6 @@ mod tests {
     #[test]
     fn default_is_populated() {
         let c = Config::default();
-        assert_eq!(c.icon_size, 32);
         assert!(!c.palette.is_empty());
         assert!(c.overrides.is_empty());
     }
@@ -489,8 +482,7 @@ mod tests {
                 ]
             },
             "coloring": {
-                "palette": ["#111111", "#222222"],
-                "iconSize": 48
+                "palette": ["#111111", "#222222"]
             },
             "overrides": {
                 "0day": { "color": "#E74C3C" },
@@ -508,7 +500,6 @@ mod tests {
         assert_eq!(cfg.claude_home, Some(PathBuf::from(r"G:\Claude\.claude")));
         assert_eq!(cfg.max_ambiguous_candidates, 3);
         assert_eq!(cfg.palette, vec!["#111111".to_string(), "#222222".to_string()]);
-        assert_eq!(cfg.icon_size, 48);
         assert_eq!(cfg.overrides["0day"].color.as_deref(), Some("#E74C3C"));
         // An old name + path override becomes a rule for that folder.
         assert!(!cfg.overrides.contains_key("custom"));
@@ -524,16 +515,7 @@ mod tests {
         let v = json::parse("{}").unwrap();
         let mut cfg = Config::default();
         apply_json(&v, &mut cfg);
-        assert_eq!(cfg.icon_size, 32);
         assert_eq!(cfg.theme, Theme::Dark);
-    }
-
-    #[test]
-    fn icon_size_is_clamped() {
-        let v = json::parse(r##"{"coloring":{"iconSize": 9999}}"##).unwrap();
-        let mut cfg = Config::default();
-        apply_json(&v, &mut cfg);
-        assert_eq!(cfg.icon_size, 256);
     }
 
     #[test]

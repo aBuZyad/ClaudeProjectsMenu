@@ -61,6 +61,7 @@ function Resolve-Cargo {
 
 $cargo    = Resolve-Cargo
 $makeappx = Resolve-SdkTool 'makeappx.exe'
+$makepri  = Resolve-SdkTool 'makepri.exe'
 $signtool = Resolve-SdkTool 'signtool.exe'
 
 Write-Host "Tools:" -ForegroundColor DarkGray
@@ -163,6 +164,19 @@ Copy-Item (Join-Path $root 'config.json') (Join-Path $staging 'config.json') -Fo
 if (Test-Path (Join-Path $root 'icons')) {
     Copy-Item (Join-Path $root 'icons') (Join-Path $staging 'icons') -Recurse -Force
 }
+
+# The index of the logo's sizes; without it Windows only knows the file named in the manifest.
+$priConfig = Join-Path $binOut 'priconfig.xml'
+New-Item -ItemType Directory -Path $binOut -Force | Out-Null
+& $makepri createconfig /cf $priConfig /dq en-US /o | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "makepri createconfig failed with exit $LASTEXITCODE." }
+# Everything goes into one index: this package has no separate resource packages.
+$xml = [xml](Get-Content -LiteralPath $priConfig -Raw)
+$xml.SelectNodes('/resources/packaging') | ForEach-Object { [void]$_.ParentNode.RemoveChild($_) }
+$xml.Save($priConfig)
+& $makepri new /pr $staging /cf $priConfig /mn (Join-Path $staging 'AppxManifest.xml') /of (Join-Path $staging 'resources.pri') /o | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "makepri new failed with exit $LASTEXITCODE." }
+Remove-Item -LiteralPath $priConfig
 
 Write-Host "Staging contents:" -ForegroundColor DarkGray
 Get-ChildItem $staging -Recurse -File | ForEach-Object {

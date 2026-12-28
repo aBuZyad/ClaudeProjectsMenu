@@ -178,7 +178,7 @@ fn project_item(cfg: &Config, p: Project) -> Item {
 }
 
 fn tab_item(cfg: &Config, tab: Tab) -> Item {
-    let icon = icon::circle_icon(&cfg.install_root, &tab.color, cfg.icon_size).map(|f| f.display().to_string());
+    let icon = icon::circle_icon(&cfg.install_root, &tab.color).map(|f| f.display().to_string());
     Item::Tab { tab, icon }
 }
 

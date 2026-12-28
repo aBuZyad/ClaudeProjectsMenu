@@ -1,9 +1,9 @@
 use claude_projects_menu::logic::config;
-use eframe::egui::{self, RichText, Ui};
+use eframe::egui::{self, Ui};
 
 use crate::app::SettingsApp;
 use crate::theme::{accent, hex_picker, parse_hex};
-use crate::widgets::{ask, button, card, page_title, row};
+use crate::widgets::{ask, button, card, page_title};
 
 pub fn show(app: &mut SettingsApp, ui: &mut Ui) {
     page_title(ui, "Colors", "Each project gets its own color from this list and keeps it.");
@@ -53,15 +53,6 @@ pub fn show(app: &mut SettingsApp, ui: &mut Ui) {
             if answer.is_some() { ui.data_mut(|d| d.insert_temp(asking, false)); }
             if answer == Some(0) { app.cfg.palette = config::default_palette(); changed = true; }
         }
-    });
-
-    card(ui, "Icons", |ui| {
-        row(ui, "Icon quality", "How sharp the round icons in the menu are. Choose a larger one if they look blurry on a big or high-resolution screen.", |ui| {
-            for (label, size) in [("Normal", 32u32), ("High", 48), ("Highest", 64)] {
-                if ui.selectable_label(app.cfg.icon_size == size, label).clicked() { app.cfg.icon_size = size; }
-            }
-        });
-        ui.label(RichText::new("Changes appear the next time you open the menu.").small().weak());
     });
 
     if changed { app.refresh_projects(); }

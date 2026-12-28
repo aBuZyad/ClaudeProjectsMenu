@@ -1,7 +1,10 @@
 //! Colored circle icons for menu entries.
 //!
-//! The package ships icons for the default palette at the default size. Any other
-//! color or size chosen in Settings is drawn here the first time the menu needs it.
+//! The package ships icons for the default palette. Any other color chosen in Settings
+//! is drawn here the first time the menu needs it.
+//!
+//! A menu icon is 16 pixels wide at 100% screen scaling and grows with the scaling.
+//! Windows shrinks a larger image badly, so every file holds one image per size.
 //!
 //! Explorer, not this DLL, opens the icon file, and Explorer runs outside the
 //! package. So generated icons go to the package's real LocalCache folder, not to
@@ -10,6 +13,10 @@
 use std::path::{Path, PathBuf};
 
 pub type Rgb = [u8; 3];
+
+/// Menu icon sizes at 100, 125, 150, 175, 200, 250, 300 and 400% scaling.
+/// `scripts/gen-icons.ps1` uses the same list.
+const SIZES: [u32; 8] = [16, 20, 24, 28, 32, 40, 48, 64];
 
 /// Parses `#RRGGBB` (the `#` is optional).
 pub fn parse_hex(s: &str) -> Option<Rgb> {
@@ -20,15 +27,15 @@ pub fn parse_hex(s: &str) -> Option<Rgb> {
 }
 
 /// Path of the icon for `color`, drawing it if it does not exist yet.
-pub fn circle_icon(install_root: &Path, color: &str, size: u32) -> Option<PathBuf> {
+pub fn circle_icon(install_root: &Path, color: &str) -> Option<PathBuf> {
     // "cache" without a leading dot: makeappx drops dot-folders from the package.
-    find_or_draw(&install_root.join("icons").join("cache"), generated_dir().as_deref(), color, size)
+    find_or_draw(&install_root.join("icons").join("cache"), generated_dir().as_deref(), color)
 }
 
-fn find_or_draw(shipped: &Path, generated: Option<&Path>, color: &str, size: u32) -> Option<PathBuf> {
+fn find_or_draw(shipped: &Path, generated: Option<&Path>, color: &str) -> Option<PathBuf> {
     let rgb = parse_hex(color)?;
     // Built from the parsed value: `color` is user text and must not reach a path.
-    let name = format!("color_{:02X}{:02X}{:02X}_{size}.ico", rgb[0], rgb[1], rgb[2]);
+    let name = format!("color_{:02X}{:02X}{:02X}.ico", rgb[0], rgb[1], rgb[2]);
     let ready = shipped.join(&name);
     if ready.is_file() { return Some(ready); }
 
@@ -36,7 +43,7 @@ fn find_or_draw(shipped: &Path, generated: Option<&Path>, color: &str, size: u32
     let file = dir.join(&name);
     if file.is_file() { return Some(file); }
     // Explorer must never read a half-written icon.
-    super::files::write_atomic(&file, &circle_ico(rgb, size)).ok()?;
+    super::files::write_atomic(&file, &circle_ico(rgb)).ok()?;
     Some(file)
 }
 
@@ -44,19 +51,29 @@ fn generated_dir() -> Option<PathBuf> {
     super::package::local_cache().map(|d| d.join("icons"))
 }
 
-/// An ICO file with one 32-bit image: an anti-aliased circle with a thin dark
-/// edge, matching the shipped icons from `scripts/gen-icons.ps1`.
-fn circle_ico(rgb: Rgb, size: u32) -> Vec<u8> {
-    const HEADERS: usize = 6 + 16;
-    let mask_len = (size.div_ceil(32) * 4 * size) as usize;
-    let image_len = 40 + (size * size * 4) as usize + mask_len;
-    let mut out = Vec::with_capacity(HEADERS + image_len);
+/// An ICO file with a circle in every size, matching the shipped icons.
+fn circle_ico(rgb: Rgb) -> Vec<u8> {
+    let images = SIZES.map(|size| circle_image(rgb, size));
+    let mut offset = 6 + 16 * SIZES.len();
 
-    // ICONDIR, then ICONDIRENTRY. A width or height of 256 is stored as 0.
-    for v in [0u16, 1, 1] { out.extend(v.to_le_bytes()); }
-    out.extend([size as u8, size as u8, 0, 0]);
-    for v in [1u16, 32] { out.extend(v.to_le_bytes()); }
-    for v in [image_len as u32, HEADERS as u32] { out.extend(v.to_le_bytes()); }
+    // ICONDIR, then one ICONDIRENTRY per image.
+    let mut out = Vec::with_capacity(offset + images.iter().map(Vec::len).sum::<usize>());
+    for v in [0u16, 1, SIZES.len() as u16] { out.extend(v.to_le_bytes()); }
+    for (size, image) in SIZES.iter().zip(&images) {
+        out.extend([*size as u8, *size as u8, 0, 0]);
+        for v in [1u16, 32] { out.extend(v.to_le_bytes()); }
+        for v in [image.len() as u32, offset as u32] { out.extend(v.to_le_bytes()); }
+        offset += image.len();
+    }
+    for image in images { out.extend(image); }
+    out
+}
+
+/// One 32-bit image: an anti-aliased circle, 13/16 of the size like Windows' own icons.
+fn circle_image(rgb: Rgb, size: u32) -> Vec<u8> {
+    let mask_len = (size.div_ceil(32) * 4 * size) as usize;
+    let len = 40 + (size * size * 4) as usize + mask_len;
+    let mut out = Vec::with_capacity(len);
 
     // BITMAPINFOHEADER. The height counts the image and the mask.
     for v in [40u32, size, size * 2] { out.extend(v.to_le_bytes()); }
@@ -64,20 +81,17 @@ fn circle_ico(rgb: Rgb, size: u32) -> Vec<u8> {
     out.extend([0u8; 24]);
 
     let center = size as f32 / 2.0;
-    let radius = center - 1.0;
+    let radius = size as f32 * 6.5 / 16.0;
     for y in 0..size {
         for x in 0..size {
             let d = (x as f32 + 0.5 - center).hypot(y as f32 + 0.5 - center);
             let alpha = (radius + 0.5 - d).clamp(0.0, 1.0);
-            let edge = (1.0 - (d - radius).abs()).clamp(0.0, 1.0);
-            let shade = 1.0 - edge * 120.0 / 255.0;
             // The circle is symmetric, so bottom-up row order needs no care.
-            for c in [rgb[2], rgb[1], rgb[0]] { out.push((c as f32 * shade).round() as u8); }
-            out.push((alpha * 255.0).round() as u8);
+            out.extend([rgb[2], rgb[1], rgb[0], (alpha * 255.0).round() as u8]);
         }
     }
     // The alpha channel is authoritative; the 1-bit mask stays zero.
-    out.resize(HEADERS + image_len, 0);
+    out.resize(len, 0);
     out
 }
 
@@ -102,29 +116,59 @@ mod tests {
         let shipped = t.mkdir("shipped");
         let made = t.path().join("made");
 
-        let icon = find_or_draw(&shipped, Some(&made), "#123456", 48).unwrap();
-        assert_eq!(icon, made.join("color_123456_48.ico"));
+        let icon = find_or_draw(&shipped, Some(&made), "#123456").unwrap();
+        assert_eq!(icon, made.join("color_123456.ico"));
         assert_eq!(fs::read_dir(&made).unwrap().count(), 1, "no temp file left");
 
         fs::write(&icon, "kept").unwrap();
-        find_or_draw(&shipped, Some(&made), "#123456", 48).unwrap();
+        find_or_draw(&shipped, Some(&made), "#123456").unwrap();
         assert_eq!(fs::read(&icon).unwrap(), b"kept");
 
-        let ready = shipped.join("color_ABCDEF_32.ico");
+        let ready = shipped.join("color_ABCDEF.ico");
         fs::write(&ready, "x").unwrap();
-        assert_eq!(find_or_draw(&shipped, Some(&made), "#abcdef", 32), Some(ready));
-        assert_eq!(find_or_draw(&shipped, Some(&made), r"..\..\evil", 32), None);
+        assert_eq!(find_or_draw(&shipped, Some(&made), "#abcdef"), Some(ready));
+        assert_eq!(find_or_draw(&shipped, Some(&made), r"..\..\evil"), None);
+    }
+
+    /// Each image of an ICO file: its size and its bytes.
+    fn images(ico: &[u8]) -> Vec<(u32, &[u8])> {
+        let number = |at: usize| u32::from_le_bytes(ico[at..at + 4].try_into().unwrap()) as usize;
+        (0..u16::from_le_bytes([ico[4], ico[5]]) as usize).map(|i| {
+            let entry = 6 + 16 * i;
+            let (len, offset) = (number(entry + 8), number(entry + 12));
+            // A width of 256 is stored as 0.
+            (if ico[entry] == 0 { 256 } else { ico[entry] as u32 }, &ico[offset..offset + len])
+        }).collect()
     }
 
     #[test]
-    fn ico_layout_is_consistent() {
-        for size in [8u32, 32, 48, 256] {
-            let ico = circle_ico([0x12, 0x34, 0x56], size);
-            let declared = u32::from_le_bytes(ico[14..18].try_into().unwrap()) as usize;
-            assert_eq!(ico.len(), 22 + declared);
-            let px = |x: u32, y: u32| { let i = 62 + ((y * size + x) * 4) as usize; &ico[i..i + 4] };
+    fn drawn_icon_has_a_sharp_image_for_every_scaling() {
+        let ico = circle_ico([0x12, 0x34, 0x56]);
+        let images = images(&ico);
+        assert_eq!(images.iter().map(|i| i.0).collect::<Vec<_>>(), SIZES);
+        assert_eq!(ico.len(), 6 + 16 * SIZES.len() + images.iter().map(|i| i.1.len()).sum::<usize>());
+        for (size, image) in images {
+            assert_eq!(image[4..8], size.to_le_bytes());
+            let px = |x: u32, y: u32| { let i = 40 + ((y * size + x) * 4) as usize; &image[i..i + 4] };
             assert_eq!(px(size / 2, size / 2), [0x56, 0x34, 0x12, 255]);
             assert_eq!(px(0, 0)[3], 0);
+        }
+    }
+
+    /// With one 32-pixel image per file, Windows blurred every icon at 100% scaling.
+    #[test]
+    fn shipped_icons_have_an_image_for_every_scaling() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("icons");
+        let files = |dir: &Path| fs::read_dir(dir).unwrap().map(|e| e.unwrap().path())
+            .filter(|p| p.is_file()).collect::<Vec<_>>();
+        let cache = folder.join("cache");
+        for color in crate::logic::config::default_palette() {
+            assert!(find_or_draw(&cache, None, &color).is_some(), "{color} is not shipped");
+        }
+        for file in files(&folder).into_iter().chain(files(&cache)) {
+            let ico = fs::read(&file).unwrap();
+            let found: Vec<u32> = images(&ico).iter().map(|i| i.0).collect();
+            assert!(SIZES.iter().all(|s| found.contains(s)), "{}: {found:?}", file.display());
         }
     }
 }

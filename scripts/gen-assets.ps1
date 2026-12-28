@@ -1,7 +1,10 @@
 # gen-assets.ps1 — generates MSIX asset PNGs.
 #
-# Creates three square PNG files sized per the MSIX spec:
+# Creates the square PNG files of the MSIX spec:
 #   Square44x44Logo.png, Square150x150Logo.png, StoreLogo.png (50x50)
+# and the 44x44 logo once more per icon size ("targetsize"), with and without a backplate.
+# Windows shows it beside "Claude Projects" in the menu, and shrinks the 44x44 one badly.
+# build.ps1 runs makepri, which lets Windows find these variants.
 #
 # The design is a filled circle in Claude's brand orange (#D97757) with a white
 # letter "C" centered. It's a placeholder — replace with a real logo if desired.
@@ -23,7 +26,6 @@ function New-CircleLetterPng {
     param(
         [int]   $Size,
         [string]$OutPath,
-        [string]$Letter = 'C',
         [string]$BgHex  = '#D97757',
         [string]$FgHex  = '#FFFFFF'
     )
@@ -31,7 +33,7 @@ function New-CircleLetterPng {
     $bitmap   = New-Object System.Drawing.Bitmap($Size, $Size)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     $graphics.SmoothingMode     = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAlias
+    $graphics.PixelOffsetMode   = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
 
     # Transparent background.
     $graphics.Clear([System.Drawing.Color]::Transparent)
@@ -40,26 +42,18 @@ function New-CircleLetterPng {
     $bg = [System.Drawing.ColorTranslator]::FromHtml($BgHex)
     $fg = [System.Drawing.ColorTranslator]::FromHtml($FgHex)
     $bgBrush = New-Object System.Drawing.SolidBrush($bg)
-    $fgBrush = New-Object System.Drawing.SolidBrush($fg)
 
     # Filled circle covering the bitmap.
     $graphics.FillEllipse($bgBrush, 0, 0, $Size, $Size)
 
-    # Centered letter at ~60% of the canvas.
-    $fontSize = [Math]::Round($Size * 0.6)
-    $font = New-Object System.Drawing.Font('Segoe UI', $fontSize, [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-
-    $format = New-Object System.Drawing.StringFormat
-    $format.Alignment     = [System.Drawing.StringAlignment]::Center
-    $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-
-    $rect = New-Object System.Drawing.RectangleF(0, 0, $Size, $Size)
-    $graphics.DrawString($Letter, $font, $fgBrush, $rect, $format)
+    # The letter C, drawn as an arc: text is blurry at 16 pixels.
+    $u = $Size / 16
+    $pen = New-Object System.Drawing.Pen($fg, [float](2 * $u))
+    $graphics.DrawArc($pen, [float](4.5 * $u), [float](4 * $u), [float](8 * $u), [float](8 * $u), 48, 264)
 
     $bitmap.Save($OutPath, [System.Drawing.Imaging.ImageFormat]::Png)
 
-    $font.Dispose(); $format.Dispose()
-    $bgBrush.Dispose(); $fgBrush.Dispose()
+    $pen.Dispose(); $bgBrush.Dispose()
     $graphics.Dispose(); $bitmap.Dispose()
 }
 
@@ -68,7 +62,13 @@ New-CircleLetterPng -Size 44  -OutPath (Join-Path $OutDir 'Square44x44Logo.png')
 New-CircleLetterPng -Size 150 -OutPath (Join-Path $OutDir 'Square150x150Logo.png')
 New-CircleLetterPng -Size 50  -OutPath (Join-Path $OutDir 'StoreLogo.png')
 
-Write-Host "Generated 3 asset PNGs in: $OutDir" -ForegroundColor Green
+foreach ($size in 16, 20, 24, 28, 32, 40, 48, 64, 256) {
+    foreach ($form in '', '_altform-unplated', '_altform-lightunplated') {
+        New-CircleLetterPng -Size $size -OutPath (Join-Path $OutDir "Square44x44Logo.targetsize-$size$form.png")
+    }
+}
+
+Write-Host "Generated the asset PNGs in: $OutDir" -ForegroundColor Green
 Get-ChildItem $OutDir -Filter '*.png' | ForEach-Object {
-    Write-Host ("  {0,-28} {1,6} bytes" -f $_.Name, $_.Length)
+    Write-Host ("  {0,-56} {1,6} bytes" -f $_.Name, $_.Length)
 }
