@@ -77,7 +77,7 @@ GitHub runs the same tests and builds an unsigned package for every change.
 
 ## Publish a release
 
-1. Set the version in `Cargo.toml` and `package/AppxManifest.xml`, and describe it in `CHANGELOG.md`.
+1. Set the version in `Cargo.toml` (the package takes it from there) and describe it in `CHANGELOG.md`.
 2. Commit, push to `main`, and wait until the tests pass on GitHub.
 3. Run `scripts/publish-release.ps1`. It pushes the tag `vX.Y.Z`.
 

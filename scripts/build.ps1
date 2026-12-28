@@ -47,12 +47,6 @@ $version    = Get-ProjectVersion -Root $root
 $msixPath   = Join-Path $binOut "ClaudeProjectsMenu-v$version.msix"
 . (Join-Path $scripts 'signing.ps1')
 
-# The manifest carries its own copy of the version; refuse to build a mismatch.
-$manifestVersion = ([xml](Get-Content -LiteralPath $manifest -Raw)).Package.Identity.Version
-if ($manifestVersion -ne "$version.0") {
-    throw "AppxManifest.xml says $manifestVersion but Cargo.toml says $version. Set the manifest to $version.0."
-}
-
 # --- Tool discovery ----------------------------------------------------------
 
 . (Join-Path $scripts 'sdk.ps1')
@@ -157,7 +151,11 @@ New-Item -ItemType Directory -Path $staging -Force | Out-Null
 Copy-Item $dllSrc      (Join-Path $staging 'claude_projects_menu.dll')          -Force
 Copy-Item $uiExe       (Join-Path $staging 'claude-projects-menu-settings.exe') -Force
 Copy-Item $launcherExe (Join-Path $staging 'claude-projects-menu-launcher.exe') -Force
-Copy-Item $manifest    (Join-Path $staging 'AppxManifest.xml')                  -Force
+# The version is written in one place, Cargo.toml.
+$placeholder  = 'Version="0.0.0.0"'
+$manifestText = [IO.File]::ReadAllText($manifest)
+if (($manifestText -split [regex]::Escape($placeholder)).Count -ne 2) { throw "AppxManifest.xml must contain $placeholder exactly once." }
+[IO.File]::WriteAllText((Join-Path $staging 'AppxManifest.xml'), $manifestText.Replace($placeholder, "Version=`"$version.0`""))
 Copy-Item $assetsSrc   (Join-Path $staging 'Assets') -Recurse -Force
 
 # Ship config.json + icons/ alongside so the DLL finds them next to itself.
