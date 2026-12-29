@@ -584,7 +584,7 @@ of 5 warm runs unless noted.
 | Cascade open, discovery cache MISS (cold) | < 500 ms | ~180 ms |
 | `Invoke` → wt.exe tab visible | < 1.0 s | ~600 ms (dominated by WT's own startup) |
 | DLL resident size in explorer.exe | < 1 MB | ~580 KB |
-| `cargo test --workspace` | all passing | **84/84** (2026-12-28) |
+| `cargo test --workspace` | all passing | **105/105** (2026-12-29) |
 
 Lifetime / memory: the DLL instantiates per-cascade command objects
 (one per line of the menu, see obstacle Z) backed by short, owned strings. The layout is kept for

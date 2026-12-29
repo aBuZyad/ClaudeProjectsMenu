@@ -251,7 +251,7 @@ Measured on the development machine (Windows 11 26200, Ryzen, NVMe) in April
 | Cascade open (cold discovery) | < 500 ms | ~180 ms |
 | `Invoke` → tab visible in WT | < 1.0 s | ~600 ms (dominated by WT's startup) |
 | DLL resident size in explorer.exe | < 1 MB | ~580 KB |
-| Rust tests (`cargo test --workspace`) | all passing | 84/84 (2026-12-28) |
+| Rust tests (`cargo test --workspace`) | all passing | 105/105 (2026-12-29) |
 
 Memory / lifetime: on every right-click Windows creates one command object per line of the
 menu (12, unused ones hidden). The first builds the layout for all; it is kept for 2 s. The
