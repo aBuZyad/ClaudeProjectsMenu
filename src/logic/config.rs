@@ -421,7 +421,8 @@ fn apply_json(v: &Value, cfg: &mut Config) {
     }
 
     if let Some(term) = v.get("terminal") {
-        cfg.force_window_id = term.get("forceWindowId").and_then(Value::as_str).map(String::from);
+        // "new" was a choice until 1.8.0, but the tab could still open in an existing window.
+        cfg.force_window_id = term.get("forceWindowId").and_then(Value::as_str).filter(|id| *id != "new").map(String::from);
         if let Some(c) = term.get("openCommand").and_then(Value::as_str) { cfg.open_command = c.to_string(); }
     }
 
@@ -488,7 +489,7 @@ mod tests {
                 "0day": { "color": "#E74C3C" },
                 "custom": { "path": "D:\\custom" }
             },
-            "terminal": { "forceWindowId": "new" },
+            "terminal": { "forceWindowId": "last" },
             "gui": { "theme": "light" }
         }"##;
         let v = json::parse(src).unwrap();
@@ -506,7 +507,7 @@ mod tests {
         let custom = cfg.rule(Path::new(r"d:\CUSTOM")).unwrap();
         assert!(custom.added);
         assert_eq!(custom.name.as_deref(), Some("custom"));
-        assert_eq!(cfg.force_window_id.as_deref(), Some("new"));
+        assert_eq!(cfg.force_window_id.as_deref(), Some("last"));
         assert_eq!(cfg.theme, Theme::Light);
     }
 
@@ -516,6 +517,14 @@ mod tests {
         let mut cfg = Config::default();
         apply_json(&v, &mut cfg);
         assert_eq!(cfg.theme, Theme::Dark);
+    }
+
+    #[test]
+    fn the_removed_new_window_choice_is_ignored() {
+        let v = json::parse(r#"{"terminal":{"forceWindowId":"new"}}"#).unwrap();
+        let mut cfg = Config::default();
+        apply_json(&v, &mut cfg);
+        assert_eq!(cfg.force_window_id, None);
     }
 
     #[test]

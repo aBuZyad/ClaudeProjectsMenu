@@ -70,8 +70,8 @@ pub fn show(app: &mut SettingsApp, ui: &mut Ui) {
 }
 
 fn window_row(app: &mut SettingsApp, ui: &mut Ui) {
-    const CHOICES: [(&str, &str); 3] =
-        [("", "Let Windows Terminal decide"), ("last", "The window I used last"), ("new", "A new window")];
+    const CHOICES: [(&str, &str); 2] =
+        [("", "Let Windows Terminal decide"), ("last", "The window I used last")];
     let current = app.cfg.force_window_id.clone().unwrap_or_default();
     // A window name or number set by hand in the settings file is shown as it is.
     let label = CHOICES.iter().find(|c| c.0 == current)

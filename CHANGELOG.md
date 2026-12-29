@@ -4,6 +4,13 @@ All notable changes to Clickzy (Claude Projects Menu until 1.7.1) are recorded h
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+
+- The choice **A new window** under **Open the tab in** (Settings, General). The project could still open as a tab
+  in a window that was already open. If you had chosen it, Windows Terminal now decides.
+
 ## [1.8.0] — 2026-12-29
 
 ### Changed
