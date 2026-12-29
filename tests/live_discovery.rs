@@ -4,7 +4,7 @@
 // real Claude projects folder is available. On CI / other machines it's a no-op.
 //
 // Run manually:
-//   CLAUDE_HOME_TEST=G:\Claude\.claude cargo test --test live_discovery -- --nocapture
+//   CLAUDE_HOME_TEST=D:\Tools\.claude cargo test --test live_discovery -- --nocapture
 
 use claude_projects_menu::logic::{config::Config, discovery};
 

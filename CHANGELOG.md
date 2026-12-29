@@ -162,7 +162,7 @@ All notable changes to Clickzy (Claude Projects Menu until 1.7.1) are recorded h
 - Settings, About shows the real version instead of "1.0.0".
 - The path field in Settings, Overrides is wide enough to read.
 - Projects whose path contains characters other than letters, digits and spaces
-  (for example `claude.md enhancement`) were missing from the menu.
+  (for example `site.v2 draft`) were missing from the menu.
 - Windows can no longer unload the menu's DLL while one of its objects is still in
   use, which could have crashed the process hosting the menu. No crash was seen.
 

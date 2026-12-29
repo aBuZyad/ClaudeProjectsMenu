@@ -182,9 +182,9 @@ mod tests {
     #[test]
     fn matches_dots_underscores_and_spaces() {
         let t = TestDir::new("decode_chars");
-        let want = t.mkdir(r"my_src\claude.md enhancement");
+        let want = t.mkdir(r"my_src\site.v2 draft");
         t.mkdir("my"); // must not match: a leftover "-" is not a full match
-        match decoder(|_| true).search(t.path().into(), "my-src-claude-md-enhancement", 5) {
+        match decoder(|_| true).search(t.path().into(), "my-src-site-v2-draft", 5) {
             Decoded::Resolved(p) => assert_eq!(p, want),
             other => panic!("{other:?}"),
         }

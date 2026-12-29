@@ -88,10 +88,10 @@ mod tests {
 
     #[test]
     fn finds_cwd_with_characters_the_decoder_cannot_recover() {
-        let line = r#"{"type":"user","cwd":"G:\\Claude\\claude.md enhancement","x":1}"#;
+        let line = r#"{"type":"user","cwd":"C:\\Work\\site.v2 draft","x":1}"#;
         assert_eq!(
-            matching_cwd(line, "G--Claude-claude-md-enhancement"),
-            Some(PathBuf::from(r"G:\Claude\claude.md enhancement")),
+            matching_cwd(line, "C--Work-site-v2-draft"),
+            Some(PathBuf::from(r"C:\Work\site.v2 draft")),
         );
     }
 

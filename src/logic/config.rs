@@ -478,7 +478,7 @@ mod tests {
             },
             "discovery": {
                 "strategies": [
-                    { "name": "claude", "enabled": true, "claudeHome": "G:\\Claude\\.claude",
+                    { "name": "claude", "enabled": true, "claudeHome": "D:\\Tools\\.claude",
                       "markStaleProjects": false, "maxAmbiguousCandidates": 3 }
                 ]
             },
@@ -498,7 +498,7 @@ mod tests {
 
         assert_eq!(cfg.version, "1.0.0");
         assert_eq!(cfg.settings_label, "Options");
-        assert_eq!(cfg.claude_home, Some(PathBuf::from(r"G:\Claude\.claude")));
+        assert_eq!(cfg.claude_home, Some(PathBuf::from(r"D:\Tools\.claude")));
         assert_eq!(cfg.max_ambiguous_candidates, 3);
         assert_eq!(cfg.palette, vec!["#111111".to_string(), "#222222".to_string()]);
         assert_eq!(cfg.overrides["0day"].color.as_deref(), Some("#E74C3C"));
