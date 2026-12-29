@@ -4,6 +4,16 @@ All notable changes to ClaudeProjectsMenu are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- The maker's name is now BuZyad Labs (it was Buzyacode). Updates keep working as before.
+
+### Fixed
+
+- The Settings window shows the tool's own icon.
+
 ## [1.7.0] — 2026-12-29
 
 ### Fixed

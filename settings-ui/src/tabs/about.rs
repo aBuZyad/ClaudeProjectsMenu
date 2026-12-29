@@ -6,7 +6,7 @@ use crate::app::SettingsApp;
 use crate::widgets::{button, card, page_title, row, switch};
 
 pub fn show(app: &mut SettingsApp, ui: &mut Ui) {
-    page_title(ui, "Claude Projects Menu", concat!("Version ", env!("CARGO_PKG_VERSION"), " · by Buzyacode"));
+    page_title(ui, "Claude Projects Menu", concat!("Version ", env!("CARGO_PKG_VERSION"), " · by BuZyad Labs"));
 
     card(ui, "About", |ui| {
         ui.label("Right-click a folder or the desktop, then choose a project to open it in its own colored terminal tab.");

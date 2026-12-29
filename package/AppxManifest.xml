@@ -19,7 +19,9 @@
 
   <Properties>
     <DisplayName>Claude Projects Menu</DisplayName>
-    <PublisherDisplayName>Buzyacode</PublisherDisplayName>
+    <!-- The name people see. Name and Publisher above are the identity: changing them would
+         make Windows treat updates as another program. -->
+    <PublisherDisplayName>BuZyad Labs</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 

@@ -38,7 +38,7 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "Buzyacode"
+      VALUE "CompanyName", "BuZyad Labs"
       VALUE "FileDescription", "{description}"
       VALUE "FileVersion", "{version}"
       VALUE "OriginalFilename", "{file_name}"
