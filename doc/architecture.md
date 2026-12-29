@@ -1,7 +1,7 @@
 # Architecture
 
 > Snapshot of the runtime + build topology as of 2026-12-29
-> (v1.6.0).
+> (v1.7.0).
 
 ---
 

@@ -3,7 +3,7 @@
 > Comprehensive architecture + history + obstacle log for the
 > **MSIX shell-extension project**.
 >
-> **Current version:** `1.6.0` (2026-12-29)
+> **Current version:** `1.7.0` (2026-12-29)
 > **Companion docs:**
 > - `doc/architecture.md` — component topology snapshot + data-flow diagrams
 > - `CHANGELOG.md` (repo root) — Keep-a-Changelog format
@@ -16,7 +16,7 @@
 2. [The three-binary architecture](#2-the-three-binary-architecture)
 3. [Runtime data flow](#3-runtime-data-flow)
 4. [Build + install pipeline](#4-build--install-pipeline)
-5. [Release history — v0.1 → v1.6.0](#5-release-history)
+5. [Release history — v0.1 → v1.7.0](#5-release-history)
 6. [Complete obstacle log](#6-complete-obstacle-log) ← **the one you're looking for**
 7. [Measured NFRs](#7-measured-nfrs)
 8. [Known limitations + future work](#8-known-limitations--future-work)
@@ -197,6 +197,7 @@ the network. Nothing is downloaded; the user gets a link (`src/logic/update.rs`)
 | v1.4.0 | 2026-12-28 | One-file installer, group titles in the menu, no need for the Visual C++ runtime. | same three + Setup EXE |
 | v1.5.0 | 2026-12-28 | Says when a newer version is available. Built, signed and released by GitHub, with a new key. First public version. | same three + Setup EXE |
 | v1.6.0 | 2026-12-29 | Tools menu for the user's own commands, shorter project list with Other projects. Every line is its own command in the manifest. | same three + Setup EXE |
+| v1.7.0 | 2026-12-29 | Sharp menu icons at every screen scaling: each file holds all sizes, and the logo is indexed with makepri. | same three + Setup EXE |
 
 The v0.1 tool is not part of this repository.
 

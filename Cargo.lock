@@ -192,7 +192,7 @@ dependencies = [
 
 [[package]]
 name = "claude_projects_menu"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "windows",
  "windows-core",
@@ -877,7 +877,7 @@ dependencies = [
 
 [[package]]
 name = "launcher"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "claude_projects_menu",
  "windows",
@@ -1626,7 +1626,7 @@ dependencies = [
 
 [[package]]
 name = "settings-ui"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "claude_projects_menu",
  "eframe",
@@ -1634,7 +1634,7 @@ dependencies = [
 
 [[package]]
 name = "setup"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "claude_projects_menu",
  "windows",
