@@ -1,4 +1,4 @@
-# Workspace manifest for ClaudeProjectsMenu
+# Workspace manifest for Clickzy
 #
 # Four crates:
 #   1. claude_projects_menu  (cdylib) — the shell extension DLL loaded by explorer.exe
@@ -24,7 +24,7 @@ edition     = "2021"
 authors     = ["BuZyad Labs"]
 description = "Windows 11 shell extension that shows Claude Code projects as colored Terminal tabs."
 license     = "MIT OR Apache-2.0"
-repository  = "https://github.com/aBuZyad/ClaudeProjectsMenu"
+repository  = "https://github.com/aBuZyad/Clickzy"
 
 [workspace.lints.rust]
 # unsafe is needed for COM FFI; unsafe_op_in_unsafe_fn keeps call-sites explicit.

@@ -31,6 +31,8 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'version.ps1')
 $tag = "v$(Get-ProjectVersion -Root $root)"
 
+# Asked from GitHub, because the repository may be renamed.
+$repo = Invoke-Tool gh repo view (Invoke-Tool git -C $root remote get-url origin) --json nameWithOwner -q .nameWithOwner
 $login = Invoke-Tool gh api user -q .login
 if ($login -ne $owner) { throw "GitHub account is '$login', expected '$owner'. Run: gh auth switch --user $owner" }
 
@@ -46,6 +48,6 @@ if ($ci -ne 'success') { throw "The tests on GitHub have not passed for this com
 & (Join-Path $PSScriptRoot 'release-notes.ps1')
 if ($DryRun) { Write-Host "`nAll checks passed. Nothing was published." -ForegroundColor Green; return }
 
-Invoke-Tool git -C $root tag -a $tag -m "Claude Projects Menu $tag" $head
+Invoke-Tool git -C $root tag -a $tag -m "Clickzy $tag" $head
 Invoke-Tool git -C $root push origin "refs/tags/$tag"
 Write-Host "`nGitHub is building ${tag}: https://github.com/$repo/actions" -ForegroundColor Green

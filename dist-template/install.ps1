@@ -1,8 +1,8 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-    تثبيت Claude Projects Menu — نسخة المستخدم النهائي.
-    Install Claude Projects Menu (end-user redistributable).
+    تثبيت Clickzy — نسخة المستخدم النهائي.
+    Install Clickzy (end-user redistributable).
 
 .DESCRIPTION
     يقوم بـ 3 خطوات فقط:
@@ -38,7 +38,7 @@ function Test-IsAdmin {
 
 if (-not (Test-IsAdmin)) {
     Write-Host ''
-    Write-Host '=== Claude Projects Menu ===' -ForegroundColor Cyan
+    Write-Host '=== Clickzy ===' -ForegroundColor Cyan
     Write-Host 'يحتاج صلاحيات Administrator مرة واحدة لتثبيت شهادة التوقيع.' -ForegroundColor Yellow
     Write-Host '(Administrator required once to trust the signing certificate.)' -ForegroundColor DarkGray
     Write-Host ''
@@ -65,8 +65,8 @@ if (-not (Test-IsAdmin)) {
 # =============================================================================
 
 $root = $PSScriptRoot
-$msix = Join-Path $root 'ClaudeProjectsMenu-v{{VERSION}}.msix'
-$cer  = Join-Path $root 'ClaudeProjectsMenu.cer'
+$msix = Join-Path $root 'Clickzy-v{{VERSION}}.msix'
+$cer  = Join-Path $root 'Clickzy.cer'
 
 if (-not (Test-Path $msix)) {
     Write-Host "الملف غير موجود: $msix" -ForegroundColor Red
@@ -87,7 +87,7 @@ if (-not (Test-Path $cer)) {
 
 Write-Host ''
 Write-Host '============================================' -ForegroundColor DarkCyan
-Write-Host '   Claude Projects Menu — Installation' -ForegroundColor Cyan
+Write-Host '   Clickzy — Installation' -ForegroundColor Cyan
 Write-Host '   تثبيت قائمة مشاريع Claude في قائمة يمين كليك' -ForegroundColor DarkGray
 Write-Host '============================================' -ForegroundColor DarkCyan
 Write-Host ''
@@ -189,7 +189,7 @@ Write-Host ''
 Write-Host 'طريقة الاستخدام:' -ForegroundColor Cyan
 Write-Host '  1. اضغط يمين كليك على أي مجلد'
 Write-Host '  2. اختر "Show more options" (إن لزم)'
-Write-Host '  3. ابحث عن "Claude Projects ▸"'
+Write-Host '  3. ابحث عن "Clickzy ▸"'
 Write-Host '  4. اختر أي مشروع من القائمة → يفتح تبويب Windows Terminal ملوّن بعنوان المشروع'
 Write-Host ''
 Write-Host 'ملاحظات:' -ForegroundColor Cyan

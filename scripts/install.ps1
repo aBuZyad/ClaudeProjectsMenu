@@ -1,7 +1,7 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-    First-time install of ClaudeProjectsMenu.
+    First-time install of Clickzy.
 
 .DESCRIPTION
     Performs the ONE-TIME setup needed to install a self-signed MSIX:
@@ -62,7 +62,7 @@ $root        = Resolve-Path (Join-Path $PSScriptRoot '..')
 $certDir     = Join-Path $root '.cert'
 $cerPath     = Join-Path $certDir 'ClaudeProjectsMenu.cer'
 . (Join-Path $PSScriptRoot 'version.ps1')
-$msixPath    = Join-Path $root "bin\ClaudeProjectsMenu-v$(Get-ProjectVersion -Root $root).msix"
+$msixPath    = Join-Path $root "bin\Clickzy-v$(Get-ProjectVersion -Root $root).msix"
 
 # Settings UI config, at the path MSIX redirects it to (see user-config.ps1).
 $userConfig = @{
@@ -144,7 +144,7 @@ function Invoke-Build {
 #
 # Historical note: earlier revisions set `suppressApplicationTitle = true` to
 # lock the tab title. That backfired — WT then uses `profile.name` whenever the
-# shell touches the title, so tabs flipped to "Claude Projects" after the first
+# shell touches the title, so tabs flipped to "Clickzy" after the first
 # keystroke. We now rely on PowerShell prompt injection (see terminal.rs) to
 # reset the title after every command, and we actively STRIP any
 # suppressApplicationTitle entries left behind by previous installs.
@@ -196,7 +196,7 @@ function Patch-WTSettings {
     if (Get-Command pwsh.exe -ErrorAction SilentlyContinue) { $shellCmd = 'pwsh.exe' }
     Write-Host "      Detected shell for profile commandline: $shellCmd" -ForegroundColor DarkGray
 
-    # Dedicated "Claude Projects" profile. Its ONLY purpose now is to force
+    # Dedicated "Clickzy" profile. Its ONLY purpose now is to force
     # `elevate = false` (not overridable via wt.exe flags), which prevents
     # UAC prompts when the user's default profile has elevate=true. Our
     # shell extension OVERRIDES the commandline with its own invocation
@@ -213,13 +213,13 @@ function Patch-WTSettings {
     } else {
         $claudeProfile = [pscustomobject]@{
             guid        = $claudeProfileGuid
-            name        = 'Claude Projects'
+            name        = 'Clickzy'
             commandline = $shellCmd
             elevate     = $false
             hidden      = $true
         }
         $json.profiles.list = @($json.profiles.list) + @($claudeProfile)
-        Write-Host '      Added dedicated "Claude Projects" profile' -ForegroundColor DarkGray
+        Write-Host '      Added dedicated "Clickzy" profile' -ForegroundColor DarkGray
     }
 
     # Merge new tabs into the existing WT window when one is open.
@@ -277,5 +277,5 @@ Install-Package
 Remove-RetiredTrust
 
 Write-Host ''
-Write-Host 'Claude Projects Menu installed.' -ForegroundColor Green
+Write-Host 'Clickzy installed.' -ForegroundColor Green
 Write-Host 'Right-click on any folder (or inside a folder) to open the menu.' -ForegroundColor Green

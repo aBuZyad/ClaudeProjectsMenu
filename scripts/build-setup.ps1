@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
     Build the one-file installer around a signed package and its certificate.
-    Result: dist\ClaudeProjectsMenu-vX.Y.Z-Setup.exe
+    Result: dist\Clickzy-vX.Y.Z-Setup.exe
 #>
 [CmdletBinding()]
 param(
@@ -13,7 +13,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $PSScriptRoot 'version.ps1')
-$setupExe = Join-Path $root "dist\ClaudeProjectsMenu-v$(Get-ProjectVersion -Root $root)-Setup.exe"
+$setupExe = Join-Path $root "dist\Clickzy-v$(Get-ProjectVersion -Root $root)-Setup.exe"
 $cargo = (Get-Command cargo.exe -ErrorAction SilentlyContinue).Source
 if (-not $cargo) { $cargo = Join-Path $env:USERPROFILE '.cargo\bin\cargo.exe' }
 
@@ -30,5 +30,5 @@ try {
 }
 if ($exit -ne 0) { throw "cargo build (setup) failed with exit $exit." }
 New-Item -ItemType Directory -Path (Split-Path $setupExe) -Force | Out-Null
-Copy-Item (Join-Path $root 'target\release\ClaudeProjectsMenu-Setup.exe') $setupExe -Force
+Copy-Item (Join-Path $root 'target\release\Clickzy-Setup.exe') $setupExe -Force
 Write-Host "Installer ready: $setupExe" -ForegroundColor Green

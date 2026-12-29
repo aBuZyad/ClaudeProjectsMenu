@@ -14,6 +14,7 @@ param([string]$Root = (Resolve-Path (Join-Path $PSScriptRoot '..')))
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
+. (Join-Path $PSScriptRoot 'logo.ps1')
 
 # 100, 125, 150, 175, 200, 250, 300 and 400% scaling; the same list as in src/logic/icon.rs.
 $sizes = 16, 20, 24, 28, 32, 40, 48, 64
@@ -68,12 +69,9 @@ function New-Points([float]$U, [float[]]$Values) {
 }
 
 # The icon of the program files; 256 is for large views in File Explorer.
-Write-Icon (Join-Path $icons 'claude-main.ico') -Sizes ($sizes + 256) {
+Write-Icon (Join-Path $icons 'app.ico') -Sizes ($sizes + 256) {
     param($g, $u)
-    $g.FillEllipse((New-Brush '#D97757'), 0, 0, 16 * $u, 16 * $u)
-    # The letter C, drawn as an arc: text is blurry at 16 pixels.
-    $pen = [Drawing.Pen]::new([Drawing.Color]::White, 2 * $u)
-    $g.DrawArc($pen, [float](4.5 * $u), 4 * $u, 8 * $u, 8 * $u, 48, 264)
+    Add-Logo $g ([int](16 * $u))
 }
 
 # A gear: eight teeth on a ring.

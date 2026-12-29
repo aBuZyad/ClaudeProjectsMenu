@@ -1,4 +1,7 @@
-# FINAL — ClaudeProjectsMenu, full reference
+# FINAL — Clickzy, full reference
+
+> Called Claude Projects Menu until 1.7.1. The package, the programs and the data folders keep
+> their old names inside, because updates and settings depend on them.
 
 > Comprehensive architecture + history + obstacle log for the
 > **MSIX shell-extension project**.

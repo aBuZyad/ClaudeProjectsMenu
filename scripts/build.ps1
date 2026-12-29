@@ -1,7 +1,7 @@
 #requires -Version 5.0
 <#
 .SYNOPSIS
-    Builds, packages, and signs the ClaudeProjectsMenu MSIX.
+    Builds, packages, and signs the Clickzy MSIX.
 
 .DESCRIPTION
     Performs these steps in order:
@@ -44,7 +44,7 @@ $binOut     = Join-Path $root 'bin'
 $staging    = Join-Path $binOut 'staging'
 . (Join-Path $scripts 'version.ps1')
 $version    = Get-ProjectVersion -Root $root
-$msixPath   = Join-Path $binOut "ClaudeProjectsMenu-v$version.msix"
+$msixPath   = Join-Path $binOut "Clickzy-v$version.msix"
 . (Join-Path $scripts 'signing.ps1')
 
 # --- Tool discovery ----------------------------------------------------------
@@ -138,7 +138,7 @@ if (-not (Test-Path (Join-Path $assetsSrc 'Square44x44Logo.png'))) {
     & (Join-Path $scripts 'gen-assets.ps1') -OutDir $assetsSrc
 }
 # Runtime icons (.ico files the shell extension references at runtime).
-if (-not (Test-Path (Join-Path $root 'icons\claude-main.ico'))) {
+if (-not (Test-Path (Join-Path $root 'icons\app.ico'))) {
     & (Join-Path $scripts 'gen-icons.ps1') -Root $root
 }
 

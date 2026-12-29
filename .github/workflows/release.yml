@@ -111,6 +111,6 @@ jobs:
         run: |
           $setup = (Get-Item dist/*-Setup.exe).FullName
           ./scripts/release-notes.ps1 -Setup $setup | Set-Content notes.md
-          $title = "Claude Projects Menu $($env:GITHUB_REF_NAME.TrimStart('v'))"
+          $title = "Clickzy $($env:GITHUB_REF_NAME.TrimStart('v'))"
           gh release create $env:GITHUB_REF_NAME $setup --repo $env:GITHUB_REPOSITORY --verify-tag --title $title --notes-file notes.md
           if ($LASTEXITCODE -ne 0) { throw 'The release could not be created.' }

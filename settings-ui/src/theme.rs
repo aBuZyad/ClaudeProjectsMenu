@@ -4,11 +4,11 @@ use claude_projects_menu::logic::config::Theme;
 use eframe::egui::{self, Color32, CornerRadius, FontFamily, FontId, RichText, Stroke, TextStyle};
 
 /// Background of the main button; dark enough for white text on it.
-pub const ACCENT_FILL: Color32 = Color32::from_rgb(0xB8, 0x55, 0x36);
+pub const ACCENT_FILL: Color32 = Color32::from_rgb(0x43, 0x38, 0xE0);
 const SEMIBOLD: &str = "semibold";
 
 pub fn accent(ui: &egui::Ui) -> Color32 {
-    if ui.visuals().dark_mode { Color32::from_rgb(0xE0, 0x83, 0x64) } else { ACCENT_FILL }
+    if ui.visuals().dark_mode { Color32::from_rgb(0x9C, 0x95, 0xFF) } else { ACCENT_FILL }
 }
 
 pub fn apply(ctx: &egui::Context, theme: Theme) {
@@ -50,7 +50,7 @@ fn visuals(dark: bool) -> egui::Visuals {
     v.faint_bg_color = card;
     v.extreme_bg_color = field;
     v.weak_text_color = Some(if dark { gray(0xAB) } else { gray(0x5E) });
-    v.selection.bg_fill = if dark { Color32::from_rgb(0x6B, 0x3A, 0x2A) } else { Color32::from_rgb(0xF3, 0xD3, 0xC7) };
+    v.selection.bg_fill = if dark { Color32::from_rgb(0x34, 0x2E, 0x7A) } else { Color32::from_rgb(0xDA, 0xD7, 0xFC) };
     v.selection.stroke = Stroke::new(1.0, text);
 
     let hover = if dark { gray(0x3A) } else { gray(0xEC) };

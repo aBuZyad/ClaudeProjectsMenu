@@ -10,11 +10,11 @@ use std::{env, fs};
 fn embed(file_name: &str, description: &str, manifest: Option<&str>) {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=../build-support/resource.rs");
-    println!("cargo:rerun-if-changed=../icons/claude-main.ico");
+    println!("cargo:rerun-if-changed=../icons/app.ico");
     if env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc") { return; }
 
-    let icon = fs::canonicalize("../icons/claude-main.ico")
-        .expect("icons/claude-main.ico is missing; run scripts/gen-icons.ps1");
+    let icon = fs::canonicalize("../icons/app.ico")
+        .expect("icons/app.ico is missing; run scripts/gen-icons.ps1");
     // canonicalize adds a \\?\ prefix that rc.exe rejects.
     let icon = icon.to_string_lossy().trim_start_matches(r"\\?\").replace('\\', "\\\\");
     let version = env::var("CARGO_PKG_VERSION").unwrap();
@@ -42,7 +42,7 @@ BEGIN
       VALUE "FileDescription", "{description}"
       VALUE "FileVersion", "{version}"
       VALUE "OriginalFilename", "{file_name}"
-      VALUE "ProductName", "Claude Projects Menu"
+      VALUE "ProductName", "Clickzy"
       VALUE "ProductVersion", "{version}"
     END
   END

@@ -1,8 +1,8 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-    إلغاء تثبيت Claude Projects Menu.
-    Uninstall Claude Projects Menu.
+    إلغاء تثبيت Clickzy.
+    Uninstall Clickzy.
 
 .PARAMETER RemoveCert
     يحذف شهادة Buzyacode من LocalMachine\TrustedPeople + Root.
@@ -43,7 +43,7 @@ if ($RemoveCert -and -not (Test-IsAdmin)) {
 
 Write-Host ''
 Write-Host '============================================' -ForegroundColor DarkCyan
-Write-Host '   Claude Projects Menu — Uninstall' -ForegroundColor Cyan
+Write-Host '   Clickzy — Uninstall' -ForegroundColor Cyan
 Write-Host '============================================' -ForegroundColor DarkCyan
 Write-Host ''
 

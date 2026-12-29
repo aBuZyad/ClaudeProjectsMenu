@@ -18,7 +18,7 @@
       ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>Claude Projects Menu</DisplayName>
+    <DisplayName>Clickzy</DisplayName>
     <!-- The name people see. Name and Publisher above are the identity: changing them would
          make Windows treat updates as another program. -->
     <PublisherDisplayName>BuZyad Labs</PublisherDisplayName>
@@ -39,10 +39,10 @@
          by Windows Shell via the ComServer registration below. -->
     <Application Id="App" Executable="claude-projects-menu-settings.exe" EntryPoint="Windows.FullTrustApplication">
 
-      <!-- Hidden from Start menu; we don't want Claude Projects Menu as a launchable "app". -->
+      <!-- Hidden from Start menu; we don't want Clickzy as a launchable "app". -->
       <uap:VisualElements
           AppListEntry="none"
-          DisplayName="Claude Projects"
+          DisplayName="Clickzy"
           Description="Context-menu shell extension for Claude Code projects"
           Square150x150Logo="Assets\Square150x150Logo.png"
           Square44x44Logo="Assets\Square44x44Logo.png"
@@ -53,7 +53,7 @@
              DisplayName above, and their menus open there; menus inside our own would not. -->
         <com:Extension Category="windows.comServer">
           <com:ComServer>
-            <com:SurrogateServer DisplayName="Claude Projects Menu">
+            <com:SurrogateServer DisplayName="Clickzy">
               <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D00" Path="claude_projects_menu.dll" ThreadingModel="STA" />
               <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D01" Path="claude_projects_menu.dll" ThreadingModel="STA" />
               <com:Class Id="7E52B3A9-4C3E-4E6A-9C0F-8B2D1A5F6D02" Path="claude_projects_menu.dll" ThreadingModel="STA" />

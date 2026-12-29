@@ -20,13 +20,13 @@ fn main() -> eframe::Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([940.0, 700.0])
             .with_min_inner_size([760.0, 500.0])
-            .with_title("Claude Projects Settings")
+            .with_title("Clickzy Settings")
             .with_icon(eframe::icon_data::from_png_bytes(ICON).expect("the icon is a valid PNG")),
         ..Default::default()
     };
 
     eframe::run_native(
-        "Claude Projects Settings",
+        "Clickzy Settings",
         options,
         Box::new(|cc| {
             // Load config + apply theme on first draw.

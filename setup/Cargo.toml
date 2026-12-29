@@ -7,7 +7,7 @@ description = "One-file installer for end users: trusts the certificate, install
 license.workspace     = true
 
 [[bin]]
-name = "ClaudeProjectsMenu-Setup"
+name = "Clickzy-Setup"
 path = "src/main.rs"
 
 [dependencies]

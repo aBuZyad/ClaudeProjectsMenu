@@ -1,6 +1,6 @@
 //! Asks GitHub which release is the newest.
 //!
-//! One HEAD request to a fixed address; the answer is the address it redirects to. The
+//! A HEAD request to a fixed address; the answer is the address it redirects to. The
 //! request carries nothing about the user or their projects. Windows' own HTTP client is
 //! used, so certificates and proxies follow the settings of the computer.
 
@@ -24,8 +24,19 @@ pub fn run_if_due(data_dir: &Path) {
 
 /// Returns whether GitHub gave an answer and it was stored.
 pub fn run(data_dir: &Path) -> bool {
-    let found = redirect_target(update::LATEST_PATH).ok().and_then(|url| Version::from_release_url(&url));
+    let found = newest_release(update::LATEST_PATH);
     update::record(data_dir, found).is_ok() && found.is_some()
+}
+
+/// Follows a renamed project to its new address, a few steps at most.
+fn newest_release(path: &str) -> Option<Version> {
+    let mut path = path.to_string();
+    for _ in 0..4 {
+        let url = redirect_target(&path).ok()?;
+        if let Some(version) = Version::from_release_url(&url) { return Some(version); }
+        path = update::moved_to(&url)?.to_string();
+    }
+    None
 }
 
 struct Handle(*mut c_void);
@@ -50,7 +61,7 @@ fn redirect_target(path: &str) -> Result<String> {
     // are closed in reverse order at the end of the block.
     unsafe {
         let session = Handle::new(WinHttpOpen(
-            w!("ClaudeProjectsMenu"), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0))?;
+            w!("Clickzy"), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0))?;
         WinHttpSetTimeouts(session.0, TIMEOUT, TIMEOUT, TIMEOUT, TIMEOUT)?;
         let server = Handle::new(WinHttpConnect(session.0, &HSTRING::from(update::HOST), INTERNET_DEFAULT_HTTPS_PORT, 0))?;
         let request = Handle::new(WinHttpOpenRequest(
@@ -75,6 +86,8 @@ mod tests {
     fn github_redirects_to_the_newest_release() {
         let url = redirect_target("/cli/cli/releases/latest").unwrap();
         assert!(Version::from_release_url(&url).is_some(), "{url}");
+        // Renamed long ago: GitHub first redirects to the new name.
+        assert!(newest_release("/zeit/next.js/releases/latest").is_some());
         assert!(redirect_target("/aBuZyad/no-such-project/releases/latest").is_err());
     }
 }

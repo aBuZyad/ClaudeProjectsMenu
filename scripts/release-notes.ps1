@@ -21,7 +21,7 @@ if ($changelog -notmatch "(?ms)^## \[$([regex]::Escape($version))\][^\n]*\n(.*?)
 $changes = $Matches[1].Trim()
 
 @"
-**Install or update:** download ``ClaudeProjectsMenu-v$version-Setup.exe`` and double-click it.
+**Install or update:** download ``Clickzy-v$version-Setup.exe`` and double-click it.
 
 If Windows says it protected your PC, choose *More info*, then *Run anyway*. It says so because the program is not signed with a paid certificate.
 

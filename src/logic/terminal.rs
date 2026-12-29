@@ -33,7 +33,7 @@ use crate::logic::dll_path::dll_folder;
 
 const LAUNCHER_EXE: &str = "claude-projects-menu-launcher.exe";
 const INCOMPLETE: &str =
-    "A part of Claude Projects is missing or was blocked.\n\nInstall Claude Projects again to fix this.";
+    "A part of Clickzy is missing or was blocked.\n\nInstall Clickzy again to fix this.";
 
 /// What to open. See `launcher/src/main.rs` for the matching command line.
 #[derive(Debug, Clone)]

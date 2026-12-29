@@ -8,7 +8,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::*;
 use windows::Win32::UI::WindowsAndMessaging::{SendMessageW, IDCANCEL};
 
-const TITLE: PCWSTR = w!("Claude Projects Menu Setup");
+const TITLE: PCWSTR = w!("Clickzy Setup");
 const WAIT: i32 = 100;
 
 #[derive(Clone, Copy, PartialEq)]

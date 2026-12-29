@@ -13,8 +13,8 @@ use super::{files, json};
 
 pub const HOST: &str = "github.com";
 /// GitHub answers with a redirect to the newest release; drafts and pre-releases do not count.
-pub const LATEST_PATH: &str = "/aBuZyad/ClaudeProjectsMenu/releases/latest";
-const LATEST_PAGE: &str = "https://github.com/aBuZyad/ClaudeProjectsMenu/releases/latest";
+pub const LATEST_PATH: &str = "/aBuZyad/Clickzy/releases/latest";
+const LATEST_PAGE: &str = "https://github.com/aBuZyad/Clickzy/releases/latest";
 
 const FILE: &str = "update.json";
 const DAY: u64 = 24 * 60 * 60;
@@ -43,6 +43,11 @@ impl Version {
         let (_, version) = url.strip_prefix("https://github.com/")?.split_once("/releases/tag/v")?;
         Self::parse(version)
     }
+}
+
+/// The path to ask next, when GitHub answers that the project was renamed or moved.
+pub fn moved_to(url: &str) -> Option<&str> {
+    url.strip_prefix("https://github.com").filter(|path| path.starts_with('/') && path.ends_with("/releases/latest"))
 }
 
 impl fmt::Display for Version {
@@ -139,11 +144,19 @@ mod tests {
     #[test]
     fn version_is_read_from_the_release_address() {
         let from = Version::from_release_url;
-        assert_eq!(from("https://github.com/aBuZyad/ClaudeProjectsMenu/releases/tag/v1.5.0"), Some(v("1.5.0")));
-        assert_eq!(from("https://github.com/aBuZyad/ClaudeProjectsMenu/releases"), None, "no release yet");
+        assert_eq!(from("https://github.com/aBuZyad/Clickzy/releases/tag/v1.5.0"), Some(v("1.5.0")));
+        assert_eq!(from("https://github.com/aBuZyad/Clickzy/releases"), None, "no release yet");
         assert_eq!(from("https://example.com/a/b/releases/tag/v9.9.9"), None);
         assert_eq!(from("http://github.com/a/b/releases/tag/v9.9.9"), None);
         assert_eq!(from("https://github.com/a/b/releases/tag/v9.9.9?x"), None);
+    }
+
+    #[test]
+    fn a_renamed_project_is_followed_on_github_only() {
+        assert_eq!(moved_to("https://github.com/a/new-name/releases/latest"), Some("/a/new-name/releases/latest"));
+        assert_eq!(moved_to("https://github.com/a/b/releases/tag/v1.0.0"), None);
+        assert_eq!(moved_to("https://github.com.example.com/a/b/releases/latest"), None);
+        assert_eq!(moved_to("https://example.com/a/b/releases/latest"), None);
     }
 
     #[test]

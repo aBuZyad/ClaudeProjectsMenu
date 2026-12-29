@@ -1,4 +1,4 @@
-# Claude Projects Menu — v{{VERSION}}
+# Clickzy — v{{VERSION}}
 
 > أداة تضيف قائمة مشاريعك من Claude Code إلى قائمة يمين كليك في Windows 11.
 > بضغطة واحدة يفتح تبويب Windows Terminal ملوّن بعنوان المشروع ومسار المجلد.
@@ -8,7 +8,7 @@
 ## ما تفعله الأداة
 
 - تقرأ قائمة مشاريعك من `~/.claude/projects/` تلقائياً
-- تُضيف قائمة فرعية **Claude Projects ▸** في قائمة يمين كليك لأي مجلد
+- تُضيف قائمة فرعية **Clickzy ▸** في قائمة يمين كليك لأي مجلد
 - كل مشروع له *لون ثابت* و*عنوان ثابت* في تبويب Windows Terminal
 - بدون حد أقصى لعدد المشاريع (ليس مثل قوائم Registry التي تتوقف عند 16)
 
@@ -28,9 +28,9 @@
 ## محتويات هذا المجلد
 
 ```
-ClaudeProjectsMenu-v{{VERSION}}-redistributable/
-├── ClaudeProjectsMenu-v{{VERSION}}.msix     ← الحزمة
-├── ClaudeProjectsMenu.cer             ← شهادة التوقيع العامة
+Clickzy-v{{VERSION}}-redistributable/
+├── Clickzy-v{{VERSION}}.msix     ← الحزمة
+├── Clickzy.cer             ← شهادة التوقيع العامة
 ├── install.ps1                        ← سكربت التثبيت
 ├── uninstall.ps1                      ← سكربت الإلغاء
 ├── README.html                        ← نسخة ويب مُنسّقة من هذا الملف
@@ -76,7 +76,7 @@ ClaudeProjectsMenu-v{{VERSION}}-redistributable/
 
 1. **يمين كليك على أي مجلد** في File Explorer، أو على مساحة فارغة داخل مجلد أو على سطح المكتب
 2. **اختر `Show more options`** إن لزم (Windows 11 يخفي إضافات الطرف الثالث أحياناً)
-3. **Claude Projects ▸** — ستظهر قائمة بكل مشاريعك، كل واحد بلونه، وآخر ما استخدمته في الأعلى
+3. **Clickzy ▸** — ستظهر قائمة بكل مشاريعك، كل واحد بلونه، وآخر ما استخدمته في الأعلى
 4. **اختر مشروع** → يفتح تبويب Windows Terminal:
    - عنوان المشروع (ثابت)
    - لون تبويب مميّز
@@ -88,7 +88,7 @@ ClaudeProjectsMenu-v{{VERSION}}-redistributable/
 
 ## الإعدادات
 
-من قائمة **Claude Projects**، اختر **Settings** لفتح نافذة الإعدادات:
+من قائمة **Clickzy**، اختر **Settings** لفتح نافذة الإعدادات:
 
 | التبويب | الوظيفة |
 |---|---|

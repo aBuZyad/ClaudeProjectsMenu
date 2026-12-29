@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-# Claude Projects Menu
+# Clickzy
 
 [English](README.md) · **العربية**
 
@@ -30,9 +30,9 @@ Windows 11. يفتح كل مشروع في تبويب خاص به في Windows Te
 
 ## التثبيت
 
-1. نزّل ملف `ClaudeProjectsMenu-vX.Y.Z-Setup.exe` من صفحة **Releases** وافتحه بنقرتين.
+1. نزّل ملف `Clickzy-vX.Y.Z-Setup.exe` من صفحة **Releases** وافتحه بنقرتين.
 2. اضغط **Install**، ثم **Yes** عندما يطلب Windows موافقتك.
-3. اضغط بالزر الأيمن على أي مجلد أو على سطح المكتب، واختر **Claude Projects**.
+3. اضغط بالزر الأيمن على أي مجلد أو على سطح المكتب، واختر **Clickzy**.
 
 إذا ظهرت رسالة زرقاء بعنوان Windows protected your PC، فاضغط **More info** ثم **Run anyway**.
 سببها أن البرنامج غير موقّع بشهادة مدفوعة.

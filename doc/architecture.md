@@ -1,7 +1,8 @@
 # Architecture
 
 > Snapshot of the runtime + build topology as of 2026-12-29
-> (v1.7.1).
+> (v1.7.1). Called Claude Projects Menu until then; the package, the programs and the data
+> folders keep their old names inside, because updates and settings depend on them.
 
 ---
 
@@ -88,10 +89,11 @@ ClaudeProjectsMenu/
 │   ├── user-config.ps1      # Saves/restores config.json around a reinstall
 │   ├── uninstall.ps1        # Remove-AppxPackage (+ optional cert/WT rollback)
 │   ├── gen-assets.ps1       # Generates the logos; build.ps1 indexes them with makepri
+│   ├── logo.ps1             # The drawing of the logo, used by the two scripts around it
 │   └── gen-icons.ps1        # Generates the .ico files, each with every menu icon size
 │
 ├── icons/
-│   ├── claude-main.ico
+│   ├── app.ico
 │   ├── settings.ico
 │   ├── update.ico
 │   ├── tools.ico, projects.ico
@@ -111,7 +113,7 @@ ClaudeProjectsMenu/
 
 ### 3.1 What the user sees
 
-Right-click any folder → **Claude Projects ▸** → pick a project → a new
+Right-click any folder → **Clickzy ▸** → pick a project → a new
 Windows Terminal tab appears, titled for the project, colored per the
 palette, rooted at the project folder. The title and color stick through
 Claude Code restarts, WT settings reloads, and OSC title writes from TUI
@@ -221,7 +223,7 @@ cargo build --release -p launcher               # EXE   (~460 KB)
          ▼
 scripts/build.ps1
   ├─ stages the 3 binaries + AppxManifest + Assets + config.json + icons/
-  ├─ makeappx pack  →  bin/ClaudeProjectsMenu-vX.Y.Z.msix (~2.7 MB)
+  ├─ makeappx pack  →  bin/Clickzy-vX.Y.Z.msix (~2.7 MB)
   └─ signtool sign  →  signed MSIX (key in CurrentUser\My, time-stamped)
          │
          ▼

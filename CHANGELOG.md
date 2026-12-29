@@ -1,8 +1,20 @@
 # Changelog
 
-All notable changes to ClaudeProjectsMenu are recorded here. The format follows
+All notable changes to Clickzy (Claude Projects Menu until 1.7.1) are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- The tool has a new name and logo: **Clickzy**. It was called Claude Projects Menu. Your settings,
+  colors and tools stay as they are.
+- The color of buttons and marks in Settings matches the new logo.
+
+### Fixed
+
+- The update check follows the project if its address on GitHub changes.
 
 ## [1.7.1] — 2026-12-29
 

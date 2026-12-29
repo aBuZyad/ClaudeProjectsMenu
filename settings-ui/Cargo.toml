@@ -3,7 +3,7 @@ name        = "settings-ui"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
-description = "Settings GUI for ClaudeProjectsMenu (egui)."
+description = "Settings GUI for Clickzy (egui)."
 license.workspace = true
 
 [[bin]]

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use super::files;
 
-const TITLE: &str = "Claude Projects";
+const TITLE: &str = "Clickzy";
 /// Older text is dropped once the file grows past this.
 const MAX_LOG_BYTES: usize = 64 * 1024;
 

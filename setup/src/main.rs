@@ -41,33 +41,33 @@ fn main() {
 fn window() -> Result<(), String> {
     let new = env!("CARGO_PKG_VERSION");
     let choice = match steps::installed() {
-        None => ask(Icon::App, "Install Claude Projects Menu?",
+        None => ask(Icon::App, "Install Clickzy?",
             "It adds your Claude Code projects to the menu you get when you right-click a folder or the desktop.\n\n\
              Windows will ask for your approval once.",
             &[(INSTALL, "Install"), (CLOSE, "Cancel")]),
-        Some((old, _)) if old == new => ask(Icon::App, "Claude Projects Menu is already installed",
+        Some((old, _)) if old == new => ask(Icon::App, "Clickzy is already installed",
             &format!("Version {new}. You can install it again or remove it."),
             &[(CLOSE, "Close"), (INSTALL, "Install again"), (REMOVE, "Remove")]),
-        Some((old, _)) => ask(Icon::App, "Update Claude Projects Menu?",
+        Some((old, _)) => ask(Icon::App, "Update Clickzy?",
             &format!("Version {old} is installed. This is version {new}.\n\nYour settings are kept."),
             &[(INSTALL, "Update"), (REMOVE, "Remove"), (CLOSE, "Cancel")]),
     };
     match choice {
         INSTALL => {
             wait("Installing…", "If Windows asks for approval, choose Yes.", steps::install)?;
-            let mut text = "Right-click a folder or the desktop, then choose Claude Projects.".to_string();
+            let mut text = "Right-click a folder or the desktop, then choose Clickzy.".to_string();
             if !steps::has_windows_terminal() {
                 text.push_str("\n\nWindows Terminal was not found, and projects open in it. Install it from the Microsoft Store.");
             }
             ask(Icon::App, "Ready to use", &text, &[(CLOSE, "Close")]);
         }
         REMOVE => {
-            let sure = ask(Icon::App, "Remove Claude Projects Menu?",
+            let sure = ask(Icon::App, "Remove Clickzy?",
                 "Its settings will be deleted. Your projects are not touched.",
                 &[(CLOSE, "Cancel"), (REMOVE, "Remove")]);
             if sure == REMOVE {
                 wait("Removing…", "If Windows asks for approval, choose Yes.", steps::remove)?;
-                ask(Icon::App, "Claude Projects Menu was removed", "", &[(CLOSE, "Close")]);
+                ask(Icon::App, "Clickzy was removed", "", &[(CLOSE, "Close")]);
             }
         }
         _ => {}

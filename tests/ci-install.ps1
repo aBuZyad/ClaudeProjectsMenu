@@ -19,7 +19,7 @@ if ($env:GITHUB_ACTIONS -ne 'true') { throw 'This would delete the settings of a
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 . (Join-Path $root 'scripts\version.ps1')
 $version = Get-ProjectVersion -Root $root
-$setup = Join-Path $root "dist\ClaudeProjectsMenu-v$version-Setup.exe"
+$setup = Join-Path $root "dist\Clickzy-v$version-Setup.exe"
 $temp = Join-Path $env:RUNNER_TEMP 'install-test'
 New-Item -ItemType Directory -Path $temp -Force | Out-Null
 function Get-Installed { Get-AppxPackage -Name 'Buzyacode.ClaudeProjectsMenu' }
@@ -35,7 +35,7 @@ if ($ThrowawayKey) {
     . (Join-Path $root 'scripts\sdk.ps1')
     $key = New-SigningCert
     $package = Join-Path $temp 'package.msix'
-    Copy-Item (Join-Path $root "bin\ClaudeProjectsMenu-v$version.msix") $package
+    Copy-Item (Join-Path $root "bin\Clickzy-v$version.msix") $package
     Invoke-PackageSigning -Package $package -Thumbprint $key.Thumbprint -SignTool (Resolve-SdkTool 'signtool.exe')
     Export-Certificate -Cert $key -FilePath (Join-Path $temp 'package.cer') | Out-Null
     & (Join-Path $root 'scripts\build-setup.ps1') -Package $package -Certificate (Join-Path $temp 'package.cer')

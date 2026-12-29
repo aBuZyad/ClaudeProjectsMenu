@@ -1,7 +1,7 @@
 #requires -Version 5.0
 <#
 .SYNOPSIS
-    Removes Claude Projects Menu.
+    Removes Clickzy.
 
 .DESCRIPTION
     Uninstalls the MSIX package. Optionally also removes the trusted certificate

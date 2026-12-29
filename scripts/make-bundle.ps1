@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Takes:
-      - bin/ClaudeProjectsMenu-vX.Y.Z.msix    (signed MSIX from build.ps1)
+      - bin/Clickzy-vX.Y.Z.msix    (signed MSIX from build.ps1)
       - .cert/ClaudeProjectsMenu.cer          (PUBLIC certificate — NOT the .pfx!)
       - dist-template/install.ps1
       - dist-template/uninstall.ps1
@@ -13,8 +13,8 @@
       - dist-template/README.md
 
     Produces:
-      - dist/ClaudeProjectsMenu-vX.Y.Z-redistributable/   (staging folder)
-      - dist/ClaudeProjectsMenu-vX.Y.Z-redistributable.zip (the shippable artifact)
+      - dist/Clickzy-vX.Y.Z-redistributable/   (staging folder)
+      - dist/Clickzy-vX.Y.Z-redistributable.zip (the shippable artifact)
 
     Runs every test first. Refuses to include private keys, a package signed with
     another key, or one without a time stamp.
@@ -43,17 +43,17 @@ if (-not $Version) {
 }
 $templateDir   = Join-Path $root 'dist-template'
 $distDir       = Join-Path $root 'dist'
-$msixSrc       = Join-Path $root "bin\ClaudeProjectsMenu-v$Version.msix"
+$msixSrc       = Join-Path $root "bin\Clickzy-v$Version.msix"
 $cerSrc        = Join-Path $root '.cert\ClaudeProjectsMenu.cer'
 
-$bundleName    = "ClaudeProjectsMenu-v$Version-redistributable"
+$bundleName    = "Clickzy-v$Version-redistributable"
 $bundleStage   = Join-Path $distDir $bundleName
 $bundleZip     = Join-Path $distDir "$bundleName.zip"
 
 # --- Preconditions -----------------------------------------------------------
 
 Write-Host ''
-Write-Host '=== ClaudeProjectsMenu bundle builder ===' -ForegroundColor Cyan
+Write-Host '=== Clickzy bundle builder ===' -ForegroundColor Cyan
 Write-Host ''
 
 & (Join-Path $PSScriptRoot 'test.ps1')
@@ -96,7 +96,7 @@ if (-not $sig.TimeStamperCertificate) { throw "$msixSrc has no time stamp. Run s
 
 # --- One-file installer: the package and its certificate inside one program ----
 
-$setupExe = Join-Path $distDir "ClaudeProjectsMenu-v$Version-Setup.exe"
+$setupExe = Join-Path $distDir "Clickzy-v$Version-Setup.exe"
 & (Join-Path $PSScriptRoot 'build-setup.ps1') -Package $msixSrc -Certificate $cerSrc
 
 # --- Clean + stage -----------------------------------------------------------
@@ -112,7 +112,7 @@ if (-not (Test-Path $distDir)) { New-Item -ItemType Directory -Path $distDir -Fo
 Copy-Item $msixSrc (Join-Path $bundleStage (Split-Path $msixSrc -Leaf)) -Force
 
 # Copy the PUBLIC certificate only
-Copy-Item $cerSrc (Join-Path $bundleStage 'ClaudeProjectsMenu.cer') -Force
+Copy-Item $cerSrc (Join-Path $bundleStage 'Clickzy.cer') -Force
 
 # Copy template scripts + docs
 Copy-Item (Join-Path $templateDir 'install.ps1')   (Join-Path $bundleStage 'install.ps1')   -Force

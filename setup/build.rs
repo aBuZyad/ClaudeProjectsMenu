@@ -23,7 +23,7 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?
 "#;
 
 fn main() {
-    embed("ClaudeProjectsMenu-Setup.exe", "Claude Projects Menu Setup", Some(MANIFEST));
+    embed("Clickzy-Setup.exe", "Clickzy Setup", Some(MANIFEST));
     println!("cargo:rustc-link-arg-bins=/MANIFEST:NO");
     // Setup is opened from Downloads and starts itself as administrator, so it must never
     // load a DLL lying next to it: imported DLLs come from System32 only.

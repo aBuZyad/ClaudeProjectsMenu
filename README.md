@@ -1,4 +1,4 @@
-# Claude Projects Menu
+# Clickzy
 
 **English** · [العربية](README.ar.md)
 
@@ -29,9 +29,9 @@ own color and title, already in the right folder.
 
 ## Install
 
-1. Download `ClaudeProjectsMenu-vX.Y.Z-Setup.exe` from the **Releases** page and double-click it.
+1. Download `Clickzy-vX.Y.Z-Setup.exe` from the **Releases** page and double-click it.
 2. Choose **Install**, then **Yes** when Windows asks for approval.
-3. Right-click a folder or the desktop and choose **Claude Projects**.
+3. Right-click a folder or the desktop and choose **Clickzy**.
 
 If Windows says it protected your PC, choose **More info**, then **Run anyway**. It says so because
 the program is not signed with a paid certificate.
@@ -59,7 +59,7 @@ Choose **Settings** in the menu. A **?** beside an option explains it.
 | `claude_projects_menu.dll` (`src/`) | The menu itself, loaded by Windows |
 | `claude-projects-menu-launcher.exe` (`launcher/`) | Prepares the terminal tab and opens it |
 | `claude-projects-menu-settings.exe` (`settings-ui/`) | The Settings window |
-| `ClaudeProjectsMenu-Setup.exe` (`setup/`) | The installer, with the package inside it |
+| `Clickzy-Setup.exe` (`setup/`) | The installer, with the package inside it |
 
 It is written in Rust and packaged as MSIX. The launcher is separate because Windows redirects
 files written by packaged apps, and Windows Terminal would not see them.
@@ -90,7 +90,7 @@ further question. The signing key is a secret that only version tags can use.
 To check that a downloaded installer was built from this source code:
 
 ```powershell
-gh attestation verify ClaudeProjectsMenu-vX.Y.Z-Setup.exe --repo aBuZyad/ClaudeProjectsMenu
+gh attestation verify Clickzy-vX.Y.Z-Setup.exe --owner aBuZyad
 ```
 
 ## More

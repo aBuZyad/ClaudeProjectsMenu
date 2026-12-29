@@ -161,7 +161,7 @@ impl SettingsApp {
         ui.add_space(14.0);
         ui.horizontal(|ui| {
             ui.add_space(6.0);
-            ui.label(theme::semibold("Claude Projects", 17.0));
+            ui.label(theme::semibold("Clickzy", 17.0));
         });
         ui.add_space(12.0);
         for tab in Tab::ALL {

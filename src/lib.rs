@@ -1,7 +1,7 @@
-//! ClaudeProjectsMenu — Windows 11 shell extension.
+//! Clickzy — Windows 11 shell extension.
 //!
 //! Compiles into `claude_projects_menu.dll`. Explorer.exe loads it, asks for
-//! `IExplorerCommand` implementations, and renders the "Claude Projects"
+//! `IExplorerCommand` implementations, and renders the "Clickzy"
 //! menu with the user's tools and all discovered Claude Code projects as colored WT tabs.
 
 pub mod logic;
