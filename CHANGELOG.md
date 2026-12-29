@@ -4,7 +4,7 @@ All notable changes to Clickzy (Claude Projects Menu until 1.7.1) are recorded h
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.8.0] — 2026-12-29
 
 ### Changed
 

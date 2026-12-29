@@ -1,7 +1,7 @@
 # Architecture
 
 > Snapshot of the runtime + build topology as of 2026-12-29
-> (v1.7.1). Called Claude Projects Menu until then; the package, the programs and the data
+> (v1.8.0). Called Claude Projects Menu until 1.7.1; the package, the programs and the data
 > folders keep their old names inside, because updates and settings depend on them.
 
 ---
