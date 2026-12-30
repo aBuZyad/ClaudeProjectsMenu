@@ -6,6 +6,12 @@ All notable changes to Clickzy (Claude Projects Menu until 1.7.1) are recorded h
 
 ## [Unreleased]
 
+### Added
+
+- **An icon for each project** (Settings, Projects): choose a PNG or ICO file. It is shown on the terminal tab,
+  and in the menu instead of the colored dot. Projects without one look as before.
+  Suggested by [@fmaaakcode](https://github.com/fmaaakcode) in #1.
+
 ### Removed
 
 - The choice **A new window** under **Open the tab in** (Settings, General). The project could still open as a tab

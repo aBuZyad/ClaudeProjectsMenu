@@ -135,6 +135,7 @@ fn arrange(cfg: &Config, projects: Option<Vec<Project>>) -> Layout {
         folder: None,
         color: t.color.clone(),
         command: t.command.clone(),
+        icon: None,
         window_id: cfg.force_window_id.clone(),
         data_dir: cfg.data_dir.clone(),
     })).collect();
@@ -172,13 +173,14 @@ fn project_item(cfg: &Config, p: Project) -> Item {
         folder: Some(p.path),
         color: p.color,
         command: p.command,
+        icon: p.icon,
         window_id: cfg.force_window_id.clone(),
         data_dir: cfg.data_dir.clone(),
     })
 }
 
 fn tab_item(cfg: &Config, tab: Tab) -> Item {
-    let icon = icon::circle_icon(&cfg.install_root, &tab.color).map(|f| f.display().to_string());
+    let icon = tab.icon.clone().or_else(|| icon::circle_icon(&cfg.install_root, &tab.color)).map(|f| f.display().to_string());
     Item::Tab { tab, icon }
 }
 
@@ -217,6 +219,16 @@ mod tests {
 
     fn shown(cfg: &Config, projects: Option<Vec<Project>>) -> Vec<String> {
         arrange(cfg, projects).iter().flatten().map(name).collect()
+    }
+
+    #[test]
+    fn a_chosen_picture_replaces_the_circle() {
+        let mut list = projects(1);
+        list[0].icon = Some(r"C:\i.ico".into());
+        let layout = arrange(&Config::default(), Some(list));
+        let Some(Item::Tab { tab, icon }) = &layout[FIRST_PROJECT] else { panic!("no project") };
+        assert_eq!(icon.as_deref(), Some(r"C:\i.ico"));
+        assert_eq!(tab.icon.as_deref(), Some(Path::new(r"C:\i.ico")));
     }
 
     #[test]

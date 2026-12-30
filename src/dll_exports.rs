@@ -184,7 +184,7 @@ mod tests {
         let entry = |name: &str| Item::Tab {
             tab: Tab {
                 name: name.into(), folder: None, color: "#112233".into(), command: "x".into(),
-                window_id: None, data_dir: None,
+                icon: None, window_id: None, data_dir: None,
             },
             icon: None,
         };

@@ -117,7 +117,7 @@ fn guid_for_tool(name: &str) -> String {
     guid_for_path(Path::new(&format!("tool:{name}")))
 }
 
-fn fnv1a64(data: &[u8], seed: u64) -> u64 {
+pub fn fnv1a64(data: &[u8], seed: u64) -> u64 {
     const FNV_PRIME: u64 = 0x100_0000_01b3;
     let mut h = seed;
     for &b in data {
@@ -135,19 +135,19 @@ fn fragment_file_for(guid: &str) -> Option<PathBuf> {
 /// Write/update the fragment for this project. Idempotent: if the file
 /// already contains the expected bytes, it's left untouched (no WT reload
 /// needed). Returns `(guid, changed)`.
-pub fn ensure(name: &str, path: &Path, color: &str, command: &str) -> io::Result<(String, bool)> {
-    write(guid_for_path(path), name, path, color, command)
+pub fn ensure(name: &str, path: &Path, color: &str, command: &str, icon: Option<&Path>) -> io::Result<(String, bool)> {
+    write(guid_for_path(path), name, path, color, command, icon)
 }
 
 /// Same for a tool. Its tab starts in the user's own folder.
 pub fn ensure_tool(name: &str, color: &str, command: &str) -> io::Result<(String, bool)> {
     let home = std::env::var_os("USERPROFILE").map(PathBuf::from).filter(|p| p.is_dir()).ok_or(io::ErrorKind::NotFound)?;
-    write(guid_for_tool(name), name, &home, color, command)
+    write(guid_for_tool(name), name, &home, color, command, None)
 }
 
-fn write(guid: String, name: &str, path: &Path, color: &str, command: &str) -> io::Result<(String, bool)> {
+fn write(guid: String, name: &str, path: &Path, color: &str, command: &str, icon: Option<&Path>) -> io::Result<(String, bool)> {
     let file = fragment_file_for(&guid).ok_or(io::ErrorKind::NotFound)?;
-    let expected = build_fragment_json(&guid, name, path, color, &commandline(detect_shell(), command));
+    let expected = build_fragment_json(&guid, name, path, color, &commandline(detect_shell(), command), icon);
     if fs::read_to_string(&file).is_ok_and(|existing| existing == expected) {
         return Ok((guid, false));
     }
@@ -284,7 +284,7 @@ fn commandline(shell: &Path, command: &str) -> String {
     line
 }
 
-fn build_fragment_json(guid: &str, name: &str, path: &Path, color: &str, commandline: &str) -> String {
+fn build_fragment_json(guid: &str, name: &str, path: &Path, color: &str, commandline: &str, icon: Option<&Path>) -> String {
     // WT's fragment-loader treats `updates` and `guid` as MUTUALLY EXCLUSIVE
     // directives:
     //   * `guid` only   → register a brand-new profile (our case — use this)
@@ -296,8 +296,10 @@ fn build_fragment_json(guid: &str, name: &str, path: &Path, color: &str, command
     // to the default profile (no title, no color, no starting directory).
     //
     // Source: https://learn.microsoft.com/en-us/windows/terminal/json-fragment-extensions
+    // Terminal accepts a full path on a local drive here, and no network path.
+    let icon = icon.map(|f| format!("      \"icon\": {},\n", json::quote(&f.display().to_string()))).unwrap_or_default();
     format!(
-"{{\n  \"profiles\": [\n    {{\n      \"guid\": \"{guid}\",\n      \"name\": {name},\n      \"tabTitle\": {name},\n      \"suppressApplicationTitle\": true,\n      \"tabColor\": {color},\n      \"startingDirectory\": {path},\n      \"commandline\": {commandline},\n      \"elevate\": false,\n      \"hidden\": true\n    }}\n  ]\n}}\n",
+"{{\n  \"profiles\": [\n    {{\n      \"guid\": \"{guid}\",\n      \"name\": {name},\n      \"tabTitle\": {name},\n      \"suppressApplicationTitle\": true,\n      \"tabColor\": {color},\n      \"startingDirectory\": {path},\n      \"commandline\": {commandline},\n{icon}      \"elevate\": false,\n      \"hidden\": true\n    }}\n  ]\n}}\n",
         name  = json::quote(name),
         color = json::quote(color),
         path  = json::quote(&path.display().to_string()),
@@ -316,7 +318,7 @@ mod tests {
         let frags = t.mkdir("frags");
         let guid = guid_for_path(t.path());
         let ours = frags.join(format!("{}.json", guid.trim_matches(['{', '}'])));
-        fs::write(&ours, build_fragment_json(&guid, "n", t.path(), "#FFFFFF", "sh")).unwrap();
+        fs::write(&ours, build_fragment_json(&guid, "n", t.path(), "#FFFFFF", "sh", None)).unwrap();
         let other = frags.join("someone-else.json");
         fs::write(&other, "{}").unwrap();
         assert!(remove_ours(&frags));
@@ -329,7 +331,7 @@ mod tests {
         let frags = t.mkdir("frags");
         let write = |guid: String, name: &str| {
             let f = frags.join(format!("{}.json", guid.trim_matches(['{', '}'])));
-            fs::write(&f, build_fragment_json(&guid, name, t.path(), "#FFFFFF", "sh")).unwrap();
+            fs::write(&f, build_fragment_json(&guid, name, t.path(), "#FFFFFF", "sh", None)).unwrap();
             f
         };
         let project = write(guid_for_path(t.path()), "My IP"); // same folder, same name
@@ -347,7 +349,7 @@ mod tests {
         let frags = t.mkdir("frags");
         let write = |file_guid: &str, dir: &Path| {
             let f = frags.join(format!("{}.json", file_guid.trim_matches(['{', '}'])));
-            fs::write(&f, build_fragment_json(file_guid, "n", dir, "#FFFFFF", "sh")).unwrap();
+            fs::write(&f, build_fragment_json(file_guid, "n", dir, "#FFFFFF", "sh", None)).unwrap();
             f
         };
         let gone = t.path().join("gone \u{645}\u{634}\u{631}\u{648}\u{639}");
@@ -430,6 +432,7 @@ mod tests {
             Path::new(r"C:\Users\X\TEST"),
             "#A3BE8C",
             r#""C:\sh.exe" -Command "x""#,
+            None,
         );
         assert_eq!(
             json::parse(&json).unwrap().get("profiles").unwrap().as_array().unwrap()[0].get("commandline").unwrap().as_str(),
@@ -443,6 +446,18 @@ mod tests {
         assert!(json.contains("\"guid\": \"{00000000-0000-0000-0000-000000000000}\""));
         // `updates` must NOT appear — see the comment in build_fragment_json.
         assert!(!json.contains("\"updates\""));
+        // Without a chosen icon Terminal keeps its usual one.
+        assert!(!json.contains("\"icon\""));
+    }
+
+    #[test]
+    fn a_chosen_icon_is_written_as_a_full_path() {
+        let file = Path::new(r"C:\my icons\a.ico");
+        let text = build_fragment_json("{0}", "n", Path::new(r"C:\n"), "#FFFFFF", "sh", Some(file));
+        let root = json::parse(&text).unwrap();
+        let profile = &root.get("profiles").unwrap().as_array().unwrap()[0];
+        assert_eq!(profile.get("icon").unwrap().as_str(), file.to_str());
+        assert_eq!(profile.get("hidden").unwrap().as_bool(), Some(true));
     }
 
     #[test]

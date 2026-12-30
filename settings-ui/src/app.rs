@@ -9,7 +9,7 @@ use claude_projects_menu::logic::update::{self, Version};
 use claude_projects_menu::logic::{terminal, wt_fragment};
 use eframe::egui::{self, RichText};
 
-use crate::{tabs, theme, widgets};
+use crate::{picture, tabs, theme, widgets};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab { General, Projects, Tools, Colors, About }
@@ -102,6 +102,11 @@ impl SettingsApp {
         self.warning = None;
         // Prepare the terminal tabs now, so that opening a project needs no wait.
         let synced = self.cfg.data_dir.as_deref().map_or(Ok(()), terminal::sync_tabs);
+        // Only now: until the sync, the tab profiles still name the old icons.
+        if let (Ok(()), Some(dir)) = (&synced, self.cfg.data_dir.as_deref()) {
+            let used: Vec<&str> = self.cfg.projects.iter().filter_map(|r| r.icon.as_deref()).collect();
+            picture::remove_unused(dir, &used);
+        }
         self.set_status(match synced {
             Ok(()) => "Saved.".to_string(),
             Err(e) => format!("Saved, but some terminal tabs were not updated: {e}"),

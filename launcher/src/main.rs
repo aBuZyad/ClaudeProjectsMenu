@@ -25,6 +25,7 @@
 //! claude-projects-menu-launcher.exe --mode project
 //!     --path <dir> --name <tab-title> --color <#RRGGBB>
 //!     [--command <text>]                 # run this in the new tab
+//!     [--icon <file>]                    # show this icon on the tab
 //!     [--window <id>]                    # pass "-w <id>" to wt.exe
 //!     [--data <dir>]                     # record errors here
 //!
@@ -68,7 +69,9 @@ fn main() -> ExitCode {
             let (Some(path), Some(name), Some(color)) =
                 (args.path("--path"), args.text("--name"), args.text("--color")) else { return ExitCode::from(2) };
             let command = args.text("--command").unwrap_or_default();
-            finish(open_project(&name, &path, &color, &command, args.text("--window").as_deref()), data.as_deref())
+            let icon = args.path("--icon");
+            let fragment = || wt_fragment::ensure(&name, &path, &color, &command, icon.as_deref());
+            finish(open_project(&name, &path, fragment, args.text("--window").as_deref()), data.as_deref())
         }
         Some("tool") => {
             let (Some(name), Some(color), Some(command)) =
@@ -114,7 +117,7 @@ struct Args(HashMap<String, OsString>);
 
 impl Args {
     fn parse(mut raw: impl Iterator<Item = OsString>) -> Option<Self> {
-        const KNOWN: [&str; 7] = ["--mode", "--path", "--name", "--color", "--command", "--window", "--data"];
+        const KNOWN: [&str; 8] = ["--mode", "--path", "--name", "--color", "--command", "--icon", "--window", "--data"];
         let mut map = HashMap::new();
         while let Some(flag) = raw.next() {
             let flag = flag.into_string().ok().filter(|f| KNOWN.contains(&f.as_str()))?;
@@ -131,7 +134,9 @@ impl Args {
 }
 
 /// `Err` is a message for the user.
-fn open_project(name: &str, path: &Path, color: &str, command: &str, window: Option<&str>) -> Result<(), String> {
+fn open_project(
+    name: &str, path: &Path, write_fragment: impl FnOnce() -> std::io::Result<(String, bool)>, window: Option<&str>,
+) -> Result<(), String> {
     if !path.is_dir() {
         return Err(format!(
             "The folder of \u{201c}{name}\u{201d} was not found:\n{}\n\nIt may have been moved, renamed or deleted, or its drive is not connected.",
@@ -142,7 +147,7 @@ fn open_project(name: &str, path: &Path, color: &str, command: &str, window: Opt
     // 1. Write/update fragment at the REAL %LOCALAPPDATA% path. Because THIS
     //    process has no package identity (BREAKAWAY'd from the DLL's MSIX
     //    container), the write lands where WT can actually read it.
-    open(name, wt_fragment::ensure(name, path, color, command), window)
+    open(name, write_fragment(), window)
 }
 
 /// Opens a tab with the fragment that was just written.
@@ -182,7 +187,7 @@ fn sync(data_dir: &Path) -> bool {
     };
     let (mut any_changed, mut all_ok) = (false, true);
     for p in discovery::discover_all(&cfg).iter().filter(|p| !p.hidden) {
-        match wt_fragment::ensure(&p.name, &p.path, &p.color, &p.command) {
+        match wt_fragment::ensure(&p.name, &p.path, &p.color, &p.command, p.icon.as_deref()) {
             Ok((_, changed)) => any_changed |= changed,
             Err(e) => {
                 notice::log_error(data_dir, &format!("Tab settings of {} could not be saved: {e}", p.name));
@@ -239,7 +244,7 @@ mod tests {
 
     #[test]
     fn missing_folder_is_explained_and_nothing_is_opened() {
-        let e = open_project("Demo", Path::new(r"C:\no-such-folder-123"), "#FFFFFF", "", None).unwrap_err();
+        let e = open_project("Demo", Path::new(r"C:\no-such-folder-123"), || panic!("must not be written"), None).unwrap_err();
         assert!(e.contains("Demo") && e.contains(r"C:\no-such-folder-123"));
     }
 }

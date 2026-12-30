@@ -1,4 +1,4 @@
-//! Colored circle icons for menu entries.
+//! Icons for menu entries: colored circles, and the pictures chosen for projects.
 //!
 //! The package ships icons for the default palette. Any other color chosen in Settings
 //! is drawn here the first time the menu needs it.
@@ -16,7 +16,7 @@ pub type Rgb = [u8; 3];
 
 /// Menu icon sizes at 100, 125, 150, 175, 200, 250, 300 and 400% scaling.
 /// `scripts/gen-icons.ps1` uses the same list.
-const SIZES: [u32; 8] = [16, 20, 24, 28, 32, 40, 48, 64];
+pub const SIZES: [u32; 8] = [16, 20, 24, 28, 32, 40, 48, 64];
 
 /// Parses `#RRGGBB` (the `#` is optional).
 pub fn parse_hex(s: &str) -> Option<Rgb> {
@@ -51,15 +51,34 @@ fn generated_dir() -> Option<PathBuf> {
     super::package::local_cache().map(|d| d.join("icons"))
 }
 
+/// Where Settings keeps its copies of the pictures chosen for projects. The menu and
+/// Windows Terminal use the copy, so the original may be moved, deleted or offline.
+pub fn chosen_dir(data_dir: &Path) -> PathBuf {
+    data_dir.join("icons")
+}
+
+/// The copy called `name`, or `None` if it is gone. `name` comes from the settings file
+/// and must not lead to another folder.
+pub fn chosen_icon(data_dir: &Path, name: &str) -> Option<PathBuf> {
+    let plain = name.strip_suffix(".ico")?;
+    if plain.is_empty() || !plain.bytes().all(|b| b.is_ascii_hexdigit()) { return None; }
+    Some(chosen_dir(data_dir).join(name)).filter(|f| f.is_file())
+}
+
 /// An ICO file with a circle in every size, matching the shipped icons.
 fn circle_ico(rgb: Rgb) -> Vec<u8> {
-    let images = SIZES.map(|size| circle_image(rgb, size));
-    let mut offset = 6 + 16 * SIZES.len();
+    ico_file(&SIZES.map(|size| (size, circle_pixels(rgb, size))))
+}
+
+/// An ICO file with the given images: the size of each, and its RGBA pixels from the top.
+pub fn ico_file(pictures: &[(u32, Vec<u8>)]) -> Vec<u8> {
+    let images: Vec<Vec<u8>> = pictures.iter().map(|(size, rgba)| ico_image(*size, rgba)).collect();
+    let mut offset = 6 + 16 * images.len();
 
     // ICONDIR, then one ICONDIRENTRY per image.
     let mut out = Vec::with_capacity(offset + images.iter().map(Vec::len).sum::<usize>());
-    for v in [0u16, 1, SIZES.len() as u16] { out.extend(v.to_le_bytes()); }
-    for (size, image) in SIZES.iter().zip(&images) {
+    for v in [0u16, 1, images.len() as u16] { out.extend(v.to_le_bytes()); }
+    for ((size, _), image) in pictures.iter().zip(&images) {
         out.extend([*size as u8, *size as u8, 0, 0]);
         for v in [1u16, 32] { out.extend(v.to_le_bytes()); }
         for v in [image.len() as u32, offset as u32] { out.extend(v.to_le_bytes()); }
@@ -69,8 +88,8 @@ fn circle_ico(rgb: Rgb) -> Vec<u8> {
     out
 }
 
-/// One 32-bit image: an anti-aliased circle, 13/16 of the size like Windows' own icons.
-fn circle_image(rgb: Rgb, size: u32) -> Vec<u8> {
+/// One 32-bit image of an ICO file.
+fn ico_image(size: u32, rgba: &[u8]) -> Vec<u8> {
     let mask_len = (size.div_ceil(32) * 4 * size) as usize;
     let len = 40 + (size * size * 4) as usize + mask_len;
     let mut out = Vec::with_capacity(len);
@@ -80,18 +99,27 @@ fn circle_image(rgb: Rgb, size: u32) -> Vec<u8> {
     for v in [1u16, 32] { out.extend(v.to_le_bytes()); }
     out.extend([0u8; 24]);
 
+    // Rows are stored from the bottom up.
+    for row in rgba.chunks_exact(size as usize * 4).rev() {
+        for p in row.chunks_exact(4) { out.extend([p[2], p[1], p[0], p[3]]); }
+    }
+    // The alpha channel is authoritative; the 1-bit mask stays zero.
+    out.resize(len, 0);
+    out
+}
+
+/// An anti-aliased circle, 13/16 of the size like Windows' own icons.
+fn circle_pixels(rgb: Rgb, size: u32) -> Vec<u8> {
+    let mut out = Vec::with_capacity((size * size * 4) as usize);
     let center = size as f32 / 2.0;
     let radius = size as f32 * 6.5 / 16.0;
     for y in 0..size {
         for x in 0..size {
             let d = (x as f32 + 0.5 - center).hypot(y as f32 + 0.5 - center);
             let alpha = (radius + 0.5 - d).clamp(0.0, 1.0);
-            // The circle is symmetric, so bottom-up row order needs no care.
-            out.extend([rgb[2], rgb[1], rgb[0], (alpha * 255.0).round() as u8]);
+            out.extend([rgb[0], rgb[1], rgb[2], (alpha * 255.0).round() as u8]);
         }
     }
-    // The alpha channel is authoritative; the 1-bit mask stays zero.
-    out.resize(len, 0);
     out
 }
 
@@ -128,6 +156,26 @@ mod tests {
         fs::write(&ready, "x").unwrap();
         assert_eq!(find_or_draw(&shipped, Some(&made), "#abcdef"), Some(ready));
         assert_eq!(find_or_draw(&shipped, Some(&made), r"..\..\evil"), None);
+    }
+
+    #[test]
+    fn only_a_copy_in_our_own_folder_is_used() {
+        let t = TestDir::new("chosen_icons");
+        fs::create_dir(chosen_dir(t.path())).unwrap();
+        let file = chosen_dir(t.path()).join("0a1b.ico");
+        fs::write(&file, "x").unwrap();
+        fs::write(t.path().join("ff.ico"), "x").unwrap();
+        assert_eq!(chosen_icon(t.path(), "0a1b.ico"), Some(file));
+        for bad in ["", ".ico", "0a1c.ico", "0a1b", r"..\ff.ico", "../ff.ico", r"C:\a.ico", r"\\server\a.ico"] {
+            assert_eq!(chosen_icon(t.path(), bad), None, "{bad}");
+        }
+    }
+
+    #[test]
+    fn rows_are_stored_from_the_bottom_up() {
+        let ico = ico_file(&[(2, vec![1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 5, 6, 7, 8])]);
+        let image = images(&ico)[0].1;
+        assert_eq!(image[40..56], [0, 0, 0, 0, 7, 6, 5, 8, 3, 2, 1, 4, 0, 0, 0, 0]);
     }
 
     /// Each image of an ICO file: its size and its bytes.

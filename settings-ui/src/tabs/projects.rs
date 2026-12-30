@@ -4,6 +4,7 @@ use claude_projects_menu::logic::folder_dialog;
 use eframe::egui::{self, collapsing_header::CollapsingState, RichText, Ui};
 
 use crate::app::SettingsApp;
+use crate::picture;
 use crate::theme::{hex_picker, semibold};
 use crate::widgets::{
     button, color_dot, command_rows, describe_command, page_title, plain_card, row, switch, text_field,
@@ -50,7 +51,8 @@ fn project_card(app: &mut SettingsApp, ui: &mut Ui, project: &Project) {
     plain_card(ui, |ui| {
         let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
         let header = ui.horizontal(|ui| {
-            color_dot(ui, &project.color, project.hidden);
+            let shown = project.icon.as_deref().is_some_and(|f| picture::show(ui, f, 18.0, project.hidden));
+            if !shown { color_dot(ui, &project.color, project.hidden); }
             let mut tags = Vec::new();
             if project.pinned { tags.push("At the top"); }
             if project.hidden { tags.push("Hidden"); }
@@ -98,7 +100,7 @@ fn edit(app: &mut SettingsApp, ui: &mut Ui, project: &Project) {
         text_field(ui, &mut name, &project.folder_name());
         rule.name = (!name.trim().is_empty()).then_some(name);
     });
-    row(ui, "Color", "The color of the menu icon and the terminal tab. Automatic picks one that other projects do not use.", |ui| {
+    row(ui, "Color", "The color of the terminal tab, and of the dot in the menu. Automatic picks one that other projects do not use.", |ui| {
         let mut color = project.color.clone();
         if hex_picker(ui, &mut color) { rule.color = Some(color); }
         let old_choice = app.cfg.overrides.contains_key(&project.folder_name());
@@ -110,6 +112,24 @@ fn edit(app: &mut SettingsApp, ui: &mut Ui, project: &Project) {
             }
         } else {
             ui.label(RichText::new("Automatic").weak());
+        }
+    });
+    row(ui, "Icon", "A picture shown on the terminal tab, and in the menu instead of the colored dot. Clickzy keeps its own copy, so you may move or delete the file.", |ui| {
+        if let Some(file) = &project.icon { picture::show(ui, file, 24.0, false); }
+        if button(ui, "Choose a picture\u{2026}").on_hover_text("A PNG or ICO file. A square one looks best.").clicked() {
+            if let Some(file) = folder_dialog::pick_file("Choose a picture", "Pictures (PNG, ICO)", "*.png;*.ico") {
+                let copied = app.cfg.data_dir.as_deref()
+                    .map_or_else(|| Err("The settings folder was not found.".into()), |dir| picture::import(dir, &file));
+                match copied {
+                    Ok(name) => rule.icon = Some(name),
+                    Err(e) => app.set_status(e),
+                }
+            }
+        }
+        if rule.icon.is_none() {
+            ui.label(RichText::new("None").weak());
+        } else if button(ui, "Remove").clicked() {
+            rule.icon = None;
         }
     });
     command_rows(ui, &project.path.to_string_lossy(), &mut rule.command, true);

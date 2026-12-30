@@ -23,6 +23,7 @@ use std::time::SystemTime;
 use super::auto_exclude;
 use super::colors;
 use super::config::Config;
+use super::icon;
 use super::path_decoder::{Decoded, Decoder};
 use super::session::Sessions;
 use super::trust;
@@ -36,6 +37,8 @@ pub struct Project {
     pub last_used: Option<SystemTime>,
     /// Command to run in the new tab; empty = just the terminal.
     pub command: String,
+    /// The picture the user chose, if its file is there.
+    pub icon: Option<PathBuf>,
     pub pinned: bool,
     pub hidden: bool,
 }
@@ -198,6 +201,8 @@ fn discover(config: &Config, temp_roots: &[PathBuf]) -> Vec<Project> {
             .or_else(|| config.overrides.get(&folder).and_then(|o| o.color.clone()))
             .unwrap_or_default();
         p.command = rule.and_then(|r| r.command.clone()).unwrap_or_else(|| config.open_command.clone());
+        p.icon = config.data_dir.as_deref().zip(rule.and_then(|r| r.icon.as_deref()))
+            .and_then(|(dir, name)| icon::chosen_icon(dir, name));
         p.pinned = rule.is_some_and(|r| r.pinned);
         p.hidden = rule.is_some_and(|r| r.hidden);
         p.name = rule.and_then(|r| r.name.clone()).unwrap_or_default();

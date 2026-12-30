@@ -68,7 +68,7 @@ Choose **Settings** in the menu. A **?** beside an option explains it.
 | Page | What you can change |
 |---|---|
 | General | What happens when a project opens, how many recent projects are shown, the theme |
-| Projects | Name, color and command of one project; keep at the top; hide; add a folder |
+| Projects | Name, color, icon and command of one project; keep at the top; hide; add a folder |
 | Tools | Your own commands: name, command, color and order |
 | Colors | The color list |
 | About | Version, updates, error list, settings folder |

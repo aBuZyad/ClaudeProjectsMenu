@@ -43,6 +43,8 @@ pub struct Tab {
     pub folder: Option<PathBuf>,
     pub color: String,
     pub command: String,
+    /// An icon file for the tab; `None` = the usual one.
+    pub icon: Option<PathBuf>,
     /// Empty or `None` = let Windows Terminal decide.
     pub window_id: Option<String>,
     /// Where the launcher records errors.
@@ -61,7 +63,7 @@ fn tab_args(tab: &Tab) -> Vec<String> {
     let mut args: Vec<String> = ["--mode", mode, "--name", &tab.name, "--color", &tab.color].map(String::from).into();
     let text = |p: &Option<PathBuf>| p.as_ref().map(|p| p.to_string_lossy().into_owned());
     for (flag, value) in [
-        ("--path", text(&tab.folder)), ("--command", Some(tab.command.clone())),
+        ("--path", text(&tab.folder)), ("--command", Some(tab.command.clone())), ("--icon", text(&tab.icon)),
         ("--window", tab.window_id.clone()), ("--data", text(&tab.data_dir)),
     ] {
         if let Some(v) = value.filter(|v| !v.trim().is_empty()) {
@@ -382,12 +384,13 @@ mod tests {
     fn a_tool_has_no_folder_and_empty_values_are_left_out() {
         let mut tab = Tab {
             name: "n".into(), folder: None, color: "#1".into(), command: "ping 1.1.1.1".into(),
-            window_id: Some(" ".into()), data_dir: None,
+            icon: None, window_id: Some(" ".into()), data_dir: None,
         };
         assert_eq!(tab_args(&tab), ["--mode", "tool", "--name", "n", "--color", "#1", "--command", "ping 1.1.1.1"]);
         tab.folder = Some(r"C:\a".into());
         tab.command.clear();
-        assert_eq!(tab_args(&tab), ["--mode", "project", "--name", "n", "--color", "#1", "--path", r"C:\a"]);
+        tab.icon = Some(r"C:\i.ico".into());
+        assert_eq!(tab_args(&tab), ["--mode", "project", "--name", "n", "--color", "#1", "--path", r"C:\a", "--icon", r"C:\i.ico"]);
     }
 
     #[test]

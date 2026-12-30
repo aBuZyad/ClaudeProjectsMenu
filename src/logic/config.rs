@@ -52,6 +52,8 @@ pub struct ProjectRule {
     pub color: Option<String>,
     /// `Some("")` = open only the terminal, whatever the general command is.
     pub command: Option<String>,
+    /// File name of the picture, see `icon::chosen_icon`.
+    pub icon: Option<String>,
     pub pinned: bool,
     pub hidden: bool,
     /// The user added this folder; it is listed even if Claude never ran there.
@@ -334,7 +336,7 @@ fn tool_from(v: &Value) -> Option<Tool> {
 
 fn rule_json(r: &ProjectRule) -> String {
     let mut fields = vec![format!("\"path\": {}", json_str(&r.path.to_string_lossy()))];
-    for (key, value) in [("name", &r.name), ("color", &r.color), ("command", &r.command)] {
+    for (key, value) in [("name", &r.name), ("color", &r.color), ("command", &r.command), ("icon", &r.icon)] {
         if let Some(v) = value { fields.push(format!("\"{key}\": {}", json_str(v))); }
     }
     for (key, on) in [("pinned", r.pinned), ("hidden", r.hidden), ("added", r.added)] {
@@ -351,6 +353,7 @@ fn rule_from(v: &Value) -> Option<ProjectRule> {
         name: text("name").filter(|n| !n.trim().is_empty()),
         color: text("color"),
         command: text("command"),
+        icon: text("icon"),
         pinned: on("pinned"),
         hidden: on("hidden"),
         added: on("added"),
@@ -553,6 +556,7 @@ mod tests {
             name: Some("My \"app\"".into()),
             color: Some("#112233".into()),
             command: Some(String::new()),
+            icon: Some("0a1b.ico".into()),
             pinned: true, hidden: false, added: true,
         };
         cfg.rule_mut(Path::new(r"C:\untouched")); // default rules are not written
