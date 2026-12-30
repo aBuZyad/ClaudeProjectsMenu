@@ -128,7 +128,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("clickzy-picture-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let source = dir.join("a.png");
-        let mut import_color = |c: u8| {
+        let import_color = |c: u8| {
             fs::write(&source, png(&RgbaImage::from_pixel(3, 3, image::Rgba([c, 0, 0, 255])))).unwrap();
             import(&dir, &source).unwrap()
         };
