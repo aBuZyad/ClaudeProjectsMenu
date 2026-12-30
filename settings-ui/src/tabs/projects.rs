@@ -116,7 +116,7 @@ fn edit(app: &mut SettingsApp, ui: &mut Ui, project: &Project) {
     });
     row(ui, "Icon", "A picture shown on the terminal tab, and in the menu instead of the colored dot. Clickzy keeps its own copy, so you may move or delete the file.", |ui| {
         if let Some(file) = &project.icon { picture::show(ui, file, 24.0, false); }
-        if button(ui, "Choose a picture\u{2026}").on_hover_text("A PNG or ICO file. A square one looks best.").clicked() {
+        if button(ui, "Choose a picture\u{2026}").on_hover_text("A PNG or ICO file. A square one looks best. Empty space around the drawing is cut off.").clicked() {
             if let Some(file) = folder_dialog::pick_file("Choose a picture", "Pictures (PNG, ICO)", "*.png;*.ico") {
                 let copied = app.cfg.data_dir.as_deref()
                     .map_or_else(|| Err("The settings folder was not found.".into()), |dir| picture::import(dir, &file));

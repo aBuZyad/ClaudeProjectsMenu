@@ -45,10 +45,24 @@ fn decode(bytes: &[u8]) -> Option<RgbaImage> {
 }
 
 fn to_ico(bytes: &[u8]) -> Option<Vec<u8>> {
-    let picture = premultiplied(&decode(bytes)?);
+    let picture = premultiplied(&trimmed(&decode(bytes)?));
     // Largest first: a program that takes the first image shrinks it instead of enlarging it.
     let images: Vec<_> = icon::SIZES.iter().rev().map(|&s| (s, fit(&picture, s).into_raw())).collect();
     Some(icon::ico_file(&images))
+}
+
+/// Without the empty border that many logos have. Icons on tabs are only 16 pixels wide,
+/// so a border makes the drawing hard to see.
+fn trimmed(picture: &RgbaImage) -> RgbaImage {
+    /// Fainter pixels, such as the end of a soft shadow, do not count as part of the drawing.
+    const VISIBLE: u8 = 16;
+    let (mut left, mut top, mut right, mut bottom) = (u32::MAX, u32::MAX, 0, 0);
+    for (x, y, p) in picture.enumerate_pixels().filter(|(_, _, p)| p.0[3] >= VISIBLE) {
+        (left, top) = (left.min(x), top.min(y));
+        (right, bottom) = (right.max(x + 1), bottom.max(y + 1));
+    }
+    if right == 0 { return picture.clone(); } // nothing visible at all
+    imageops::crop_imm(picture, left, top, right - left, bottom - top).to_image()
 }
 
 /// Without this, the invisible color of transparent pixels bleeds into the edges when
@@ -110,17 +124,32 @@ mod tests {
     }
 
     #[test]
-    fn a_wide_picture_is_centered_and_keeps_its_color() {
-        // Red, with green hidden in the transparent half.
-        let picture = RgbaImage::from_fn(200, 100, |x, _| image::Rgba(if x < 100 { [255, 0, 0, 255] } else { [0, 255, 0, 0] }));
+    fn the_drawing_fills_the_icon_and_keeps_its_shape_and_color() {
+        // A red 200 x 100 drawing with a gap, inside a border. Transparent pixels hide green.
+        let drawing = |x: u32, y: u32| (40..240).contains(&x) && (90..190).contains(&y) && !(130..150).contains(&x);
+        let picture = RgbaImage::from_fn(280, 280, |x, y| {
+            image::Rgba(if drawing(x, y) { [255, 0, 0, 255] } else { [0, 255, 0, 0] })
+        });
         let ico = to_ico(&png(&picture)).unwrap();
         let back = decode(&ico).unwrap();
         assert_eq!(back.dimensions(), (64, 64));
-        assert_eq!(back.get_pixel(10, 32).0, [255, 0, 0, 255]);
-        assert_eq!(back.get_pixel(10, 5).0[3], 0, "above the picture");
+        for x in [0, 63] { assert_eq!(back.get_pixel(x, 32).0, [255, 0, 0, 255], "x {x}"); }
+        for y in [5, 58] { assert_eq!(back.get_pixel(10, y).0[3], 0, "y {y}"); }
         assert!(back.pixels().all(|p| p.0[1] == 0), "hidden green shows");
         // An icon file can be chosen too.
         assert!(to_ico(&ico).is_some());
+    }
+
+    #[test]
+    fn only_an_empty_border_is_cut() {
+        let full = RgbaImage::from_pixel(9, 5, image::Rgba([255, 255, 255, 255]));
+        assert_eq!(trimmed(&full), full);
+        let empty = RgbaImage::new(4, 4);
+        assert_eq!(trimmed(&empty), empty);
+        let mut dot = RgbaImage::new(9, 9);
+        dot.put_pixel(8, 0, image::Rgba([1, 2, 3, 255]));
+        dot.put_pixel(0, 8, image::Rgba([1, 2, 3, 5])); // too faint to see
+        assert_eq!(trimmed(&dot).dimensions(), (1, 1));
     }
 
     #[test]
