@@ -6,6 +6,8 @@ All notable changes to Clickzy (Claude Projects Menu until 1.7.1) are recorded h
 
 ## [Unreleased]
 
+## [1.9.0] — 2026-12-30
+
 ### Added
 
 - **An icon for each project** (Settings, Projects): choose a PNG or ICO file. It is shown on the terminal tab,

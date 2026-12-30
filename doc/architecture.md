@@ -1,7 +1,7 @@
 # Architecture
 
-> Snapshot of the runtime + build topology as of 2026-12-29
-> (v1.8.0). Called Claude Projects Menu until 1.7.1; the package, the programs and the data
+> Snapshot of the runtime + build topology as of 2026-12-30
+> (v1.9.0). Called Claude Projects Menu until 1.7.1; the package, the programs and the data
 > folders keep their old names inside, because updates and settings depend on them.
 
 ---
@@ -52,7 +52,7 @@ ClaudeProjectsMenu/
 │       ├── package.rs       #   Real path of the package's LocalCache
 │       ├── folder_dialog.rs #   Folder picker
 │       ├── fnv_hash.rs      #   Deterministic color-from-name
-│       ├── icon.rs          #   Finds a color icon, or draws a missing one into LocalCache
+│       ├── icon.rs          #   Color circles, drawn if missing; finds the pictures chosen for projects
 │       ├── json.rs          #   Hand-rolled JSON parser (no dependency)
 │       ├── dll_path.rs      #   GetModuleHandleExW(FROM_ADDRESS) → DLL folder
 │       ├── update.rs        #   Newest known version (update.json)
@@ -251,7 +251,7 @@ Measured on the development machine (Windows 11 26200, Ryzen, NVMe) in April
 | Cascade open (cold discovery) | < 500 ms | ~180 ms |
 | `Invoke` → tab visible in WT | < 1.0 s | ~600 ms (dominated by WT's startup) |
 | DLL resident size in explorer.exe | < 1 MB | ~580 KB |
-| Rust tests (`cargo test --workspace`) | all passing | 105/105 (2026-12-29) |
+| Rust tests (`cargo test --workspace`) | all passing | 112/112 (2026-12-30) |
 
 Memory / lifetime: on every right-click Windows creates one command object per line of the
 menu (12, unused ones hidden). The first builds the layout for all; it is kept for 2 s. The
